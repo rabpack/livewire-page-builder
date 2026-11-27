@@ -68,13 +68,13 @@
                     @endphp
                     <div class="rounded-lg border border-slate-100 bg-slate-50/60 p-1.5 dark:border-slate-700/60 dark:bg-slate-900/40 {{ $hasAny ? 'ring-1 ring-brand-200 dark:ring-brand-500/30' : '' }}">
                         <input type="checkbox" id="dark-{{ $selected }}-{{ $key }}" class="peer sr-only" aria-label="مقدار جداگانه برای حالت تاریک {{ $definition['label'] }}" {{ $darkValue !== null ? 'checked' : '' }}>
-                        <div class="flex items-center gap-1.5 peer-checked:text-brand-600 dark:peer-checked:text-brand-300">
+                        <div class="flex items-center gap-1.5 peer-checked:text-brand-600 dark:peer-checked:text-brand-300 peer-checked:[&_.moon]:hidden peer-checked:[&_.sun]:inline-block">
                             <span class="min-w-0 flex-1 truncate text-[11px] font-bold text-slate-600 dark:text-slate-300" title="{{ $definition['label'] }}">{{ $definition['label'] }}</span>
                             @if ($hasAny)
                                 <span class="size-1.5 rounded-full bg-brand-500"></span>
                             @endif
                             <label for="dark-{{ $selected }}-{{ $key }}"
-                                   class="grid size-6 cursor-pointer place-items-center rounded text-slate-400 hover:text-brand-600 peer-checked:[&_.moon]:hidden peer-checked:[&_.sun]:inline-block peer-checked:text-brand-500 dark:hover:text-brand-300"
+                                   class="grid size-6 cursor-pointer place-items-center rounded text-slate-400 hover:text-brand-600 peer-checked:text-brand-500 dark:hover:text-brand-300"
                                    title="مقدار جداگانه برای حالت تاریک">
                                 <i class="moon far fa-moon text-[10px]"></i>
                                 <i class="sun far fa-sun text-[10px] hidden"></i>
