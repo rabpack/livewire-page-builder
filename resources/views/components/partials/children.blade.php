@@ -36,7 +36,7 @@
                 $childPath = $childrenPath.'.'.$index;
                 $childGridStyle = $gridZone ? app(\Elearnac\PageBuilder\Services\ResponsiveSettings::class)->childVariables($child['settings']) : '';
             @endphp
-            <div class="{{ $gridZone ? 'pb-grid-child' : '' }}" data-pb-path="{{ $childPath }}" style="{{ $childGridStyle }}">
+    <div class="pb-block {{ $gridZone ? 'pb-grid-child' : '' }} {{ \Elearnac\PageBuilder\Support\StructuralClasses::itemClasses((string) ($child['type'] ?? ''), (array) ($child['settings'] ?? [])) }}" data-pb-path="{{ $childPath }}" style="{{ $childGridStyle }}">
                 @livewire('page-builder.component.'.$child['type'], app(\Elearnac\PageBuilder\ComponentRegistry::class)->mountProps($child['type'], [
                     'settings' => $child['settings'],
                     'children' => $child['children'] ?? [],

@@ -227,9 +227,18 @@ final class TailwindCatalog
     {
         $css = '';
 
-        foreach ($this->flatten($blocks) as $settings) {
+        foreach ($this->flatten($blocks) as $entry) {
+            $settings = $entry['settings'];
+
             foreach ((array) ($settings['styles'] ?? []) as $declaration) {
                 $built = $this->build((array) $declaration);
+                if ($built !== null) {
+                    $css .= $this->rule($built);
+                }
+            }
+
+            foreach (StructuralClasses::declarations($entry['type'], $settings) as $declaration) {
+                $built = $this->build($declaration);
                 if ($built !== null) {
                     $css .= $this->rule($built);
                 }
@@ -399,25 +408,34 @@ final class TailwindCatalog
     /**
      * @return array<int, array>
      */
+    /**
+     * Every rendered block as [type, settings] pairs, depth first — the type
+     * is needed so structural widgets (row/column) can emit their CSS.
+     *
+     * @return list<array{type: string, settings: array}>
+     */
     private function flatten(array $blocks): array
     {
-        $settings = [];
+        $entries = [];
 
         foreach ($blocks as $block) {
             if (! is_array($block)) {
                 continue;
             }
 
-            $settings[] = (array) ($block['settings'] ?? $block);
+            $entries[] = [
+                'type' => (string) ($block['type'] ?? ''),
+                'settings' => (array) ($block['settings'] ?? $block),
+            ];
 
             foreach ((array) ($block['children'] ?? []) as $child) {
                 if (is_array($child)) {
-                    $settings = array_merge($settings, $this->flatten([$child]));
+                    $entries = array_merge($entries, $this->flatten([$child]));
                 }
             }
         }
 
-        return $settings;
+        return $entries;
     }
 
     /**

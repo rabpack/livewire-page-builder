@@ -51,6 +51,7 @@ return [
 
     'components' => array_replace_recursive(
         require __DIR__.'/components/container.php',
+        require __DIR__.'/components/structure.php',
         require __DIR__.'/components/basic.php',
         require __DIR__.'/components/dynamic.php',
     ),

@@ -6,7 +6,7 @@
     @endif
     {{-- pb-block carries the shared CSS-variable defaults so helper classes (pb-card,
          pb-title, ...) resolve identically to the builder preview. --}}
-    <div class="pb-block" data-pb-path="{{ (string) $loop->index }}">
+    <div class="pb-block {{ \Elearnac\PageBuilder\Support\StructuralClasses::itemClasses((string) ($block['type'] ?? ''), (array) ($block['settings'] ?? [])) }}" data-pb-path="{{ (string) $loop->index }}">
         @livewire('page-builder.component.'.$blockType, $registry->mountProps($blockType, [
             'settings' => $block['settings'],
             'children' => $block['children'] ?? [],

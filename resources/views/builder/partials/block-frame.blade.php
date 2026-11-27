@@ -11,8 +11,11 @@
         data_get($block, 'settings.body'), data_get($block, 'settings.label'),
     ]));
     $styleSignature = md5(json_encode((array) data_get($block, 'settings.styles', [])));
+    // Structural widgets (row/column) carry their grid classes on the frame:
+    // the frame is the actual grid item of the parent row.
+    $structural = \Elearnac\PageBuilder\Support\StructuralClasses::itemClasses((string) $block['type'], (array) ($block['settings'] ?? []));
 @endphp
-<div class="pb-block group {{ $gridZone ? 'pb-grid-child' : '' }} {{ $visible ? '' : 'pb-block-hidden' }}"
+<div class="pb-block group {{ $gridZone ? 'pb-grid-child' : '' }} {{ $visible ? '' : 'pb-block-hidden' }} {{ $structural }}"
      x-data="{ selected: {{ $isSelected ? 'true' : 'false' }} }"
      :class="selected && 'pb-block-selected'"
      @pb-select.window="selected = $event.detail.path === '{{ $path }}'"

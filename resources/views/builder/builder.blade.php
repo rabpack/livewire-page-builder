@@ -114,9 +114,11 @@
 
             <div class="flex items-center gap-1">
                 <button type="button" @click="previewDark = !previewDark" :class="previewDark ? 'bg-slate-950 text-white' : 'text-slate-500 hover:bg-white dark:hover:bg-slate-800'"
-                        title="پیشنمایش حالت تاریک — پنل روشن میماند"
+                        :title="previewDark ? 'برگشت به پیشنمایش روشن' : 'پیشنمایش حالت تاریک — پنل روشن میماند'"
                         class="flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold transition-colors dark:border-slate-700">
-                    <i class="far fa-moon text-[10px]"></i><span class="hidden lg:inline">حالت تاریک صفحه</span>
+                    <i class="far fa-moon text-[10px]" :class="previewDark ? 'hidden' : ''"></i>
+                    <i class="far fa-sun text-[10px]" :class="previewDark ? '' : 'hidden'"></i>
+                    <span class="hidden lg:inline" x-text="previewDark ? 'حالت روشن صفحه' : 'حالت تاریک صفحه'"></span>
                 </button>
                 <button type="button" wire:click="undo" class="grid size-9 place-items-center rounded-lg border border-slate-200 text-xs font-bold text-slate-600 dark:border-slate-700 dark:text-slate-300" title="واگرد"><i class="far fa-undo"></i></button>
                 <button type="button" wire:click="redo" class="grid size-9 place-items-center rounded-lg border border-slate-200 text-xs font-bold text-slate-600 dark:border-slate-700 dark:text-slate-300" title="بازگرد"><i class="far fa-redo"></i></button>

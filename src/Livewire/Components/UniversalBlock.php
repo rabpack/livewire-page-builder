@@ -3,6 +3,7 @@
 namespace Elearnac\PageBuilder\Livewire\Components;
 
 use Elearnac\PageBuilder\ComponentRegistry;
+use Elearnac\PageBuilder\Support\StructuralClasses;
 use Elearnac\PageBuilder\Services\DynamicData;
 use Elearnac\PageBuilder\Services\MediaResolver;
 use Elearnac\PageBuilder\Services\ResponsiveSettings;
@@ -64,6 +65,11 @@ class UniversalBlock extends BlockComponent
         $style = app(StyleCompiler::class)->variables($this->settings, $this->device);
         $classes = app(StyleCompiler::class)->classes($settings);
 
+        // Structural classes (row tracks / column span) must describe EVERY
+        // device, so they are computed from the raw document settings — the
+        // resolved settings of the previewed device would drop the others.
+        $structuralClasses = StructuralClasses::classes($this->type, $this->settings);
+
         return view($view, [
             'definition' => $definition,
             'type' => $this->type,
@@ -73,6 +79,7 @@ class UniversalBlock extends BlockComponent
             'variant' => $variant,
             'style' => $style,
             'classes' => $classes,
+            'structuralClasses' => $structuralClasses,
         ])
             ->with([
                 'settings' => $settings,

@@ -74,9 +74,10 @@
                                 <span class="size-1.5 rounded-full bg-brand-500"></span>
                             @endif
                             <label for="dark-{{ $selected }}-{{ $key }}"
-                                   class="grid size-6 cursor-pointer place-items-center rounded text-slate-400 hover:text-brand-600 dark:hover:text-brand-300"
+                                   class="grid size-6 cursor-pointer place-items-center rounded text-slate-400 hover:text-brand-600 peer-checked:[&_.moon]:hidden peer-checked:[&_.sun]:inline-block peer-checked:text-brand-500 dark:hover:text-brand-300"
                                    title="مقدار جداگانه برای حالت تاریک">
-                                <i class="far fa-moon text-[10px] {{ $darkValue !== null ? 'text-brand-500' : '' }}"></i>
+                                <i class="moon far fa-moon text-[10px]"></i>
+                                <i class="sun far fa-sun text-[10px] hidden"></i>
                             </label>
                             @if ($hasAny)
                                 <button type="button" wire:click="clearStyleValue('{{ $selected }}', '{{ $key }}', '{{ $device }}')"
