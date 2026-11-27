@@ -49,10 +49,10 @@
         <div class="flex items-center gap-1">
             <input type="number" step="any" value="{{ $numeric }}" aria-label="{{ $definition['label'] }} — مقدار عددی"
                    wire:input.debounce.400ms="{{ $wireCall }}$event.target.value, $el.nextElementSibling.value)"
-                   class="w-14 rounded-lg border border-slate-200 bg-white px-1 py-1 text-center text-[11px] outline-none focus:border-brand-400 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100">
+                   class="w-16 rounded-lg border border-slate-200 bg-white px-1 py-1 text-center text-xs outline-none focus:border-brand-400 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100">
             <select aria-label="واحد" title="واحد مقدار"
                     wire:change="if ($el.previousElementSibling.value !== '') {{ $wireCall }}$el.previousElementSibling.value, $event.target.value)"
-                    class="rounded-lg border border-slate-200 bg-white px-0.5 py-1 text-[10px] outline-none focus:border-brand-400 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100">
+                    class="rounded-lg border border-slate-200 bg-white px-1.5 py-1 text-xs font-bold outline-none focus:border-brand-400 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100">
                 @foreach ($unitOptions as $unitValue => $unitLabel)
                     @if ($unitValue !== '' || $defaultUnit === '')
                         <option value="{{ $unitValue }}" {{ ($unit !== '' ? $unit : $defaultUnit) === $unitValue ? 'selected' : '' }}>{{ $unitValue === '' ? 'توکن' : $unitLabel }}</option>
