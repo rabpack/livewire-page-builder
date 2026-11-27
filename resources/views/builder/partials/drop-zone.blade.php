@@ -11,7 +11,7 @@
      ondragenter="event.stopPropagation();event.currentTarget.classList.add('pb-drop-active')"
      ondragleave="event.stopPropagation();event.currentTarget.classList.remove('pb-drop-active')"
      ondrop="event.preventDefault();event.stopPropagation();event.currentTarget.classList.remove('pb-drop-active');window.dispatchEvent(new CustomEvent('pb-drop',{detail:{type:event.dataTransfer.getData('text/plain'),index:{{ $index }},parent:'{{ $parent }}'}}))"
-     @click.stop="window.dispatchEvent(new CustomEvent('pb-open-add'))">
+     @click="window.dispatchEvent(new CustomEvent('pb-open-add'))">
     @if ($compact)
         <span class="pb-dropzone-line"><i class="far fa-plus text-[9px]"></i>{{ $hint }}</span>
     @else
