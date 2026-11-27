@@ -175,6 +175,14 @@ final class TailwindTables
         'padding_bottom' => ['prefix' => 'pb', 'css' => 'padding-bottom', 'kind' => 'scale', 'scale' => 'spacing', 'label' => 'حاشیه داخلی پایین', 'group' => 'فاصله‌گذاری'],
         'padding_left' => ['prefix' => 'pl', 'css' => 'padding-left', 'kind' => 'scale', 'scale' => 'spacing', 'label' => 'حاشیه داخلی چپ', 'group' => 'فاصله‌گذاری'],
 
+        // ── فاصله‌گذاری منطقی (RTL/LTR — برای سایت‌های فارسی) ──
+        'margin_start' => ['prefix' => 'ms', 'css' => 'margin-inline-start', 'kind' => 'scale', 'scale' => 'spacing', 'label' => 'حاشیه سمت شروع', 'group' => 'فاصله‌گذاری'],
+        'margin_end' => ['prefix' => 'me', 'css' => 'margin-inline-end', 'kind' => 'scale', 'scale' => 'spacing', 'label' => 'حاشیه سمت پایان', 'group' => 'فاصله‌گذاری'],
+        'padding_start' => ['prefix' => 'ps', 'css' => 'padding-inline-start', 'kind' => 'scale', 'scale' => 'spacing', 'label' => 'حاشیه داخلی سمت شروع', 'group' => 'فاصله‌گذاری'],
+        'padding_end' => ['prefix' => 'pe', 'css' => 'padding-inline-end', 'kind' => 'scale', 'scale' => 'spacing', 'label' => 'حاشیه داخلی سمت پایان', 'group' => 'فاصله‌گذاری'],
+        'inset_start' => ['prefix' => 'start', 'css' => 'inset-inline-start', 'kind' => 'scale', 'scale' => 'spacing', 'label' => 'فاصله سمت شروع', 'group' => 'چیدمان'],
+        'inset_end' => ['prefix' => 'end', 'css' => 'inset-inline-end', 'kind' => 'scale', 'scale' => 'spacing', 'label' => 'فاصله سمت پایان', 'group' => 'چیدمان'],
+
         // ── تایپوگرافی ──
         'font_family' => ['prefix' => 'font', 'css' => 'font-family', 'kind' => 'scale', 'scale' => 'font_family', 'label' => 'فونت', 'group' => 'تایپوگرافی'],
         'font_size' => ['prefix' => 'text', 'css' => 'font-size', 'kind' => 'scale', 'scale' => 'font_size', 'label' => 'اندازه متن', 'group' => 'تایپوگرافی'],
@@ -224,6 +232,12 @@ final class TailwindTables
         'border_radius_top_right' => ['prefix' => 'rounded-tr', 'css' => 'border-top-right-radius', 'kind' => 'scale', 'scale' => 'radius', 'label' => 'گردی بالا-چپ', 'group' => 'حاشیه'],
         'border_radius_bottom_right' => ['prefix' => 'rounded-br', 'css' => 'border-bottom-right-radius', 'kind' => 'scale', 'scale' => 'radius', 'label' => 'گردی پایین-راست', 'group' => 'حاشیه'],
         'border_radius_bottom_left' => ['prefix' => 'rounded-bl', 'css' => 'border-bottom-left-radius', 'kind' => 'scale', 'scale' => 'radius', 'label' => 'گردی پایین-چپ', 'group' => 'حاشیه'],
+        'border_radius_start' => ['prefix' => 'rounded-s', 'css' => 'border-radius-logical-start', 'kind' => 'scale', 'scale' => 'radius', 'label' => 'گردی سمت شروع', 'group' => 'حاشیه'],
+        'border_radius_end' => ['prefix' => 'rounded-e', 'css' => 'border-radius-logical-end', 'kind' => 'scale', 'scale' => 'radius', 'label' => 'گردی سمت پایان', 'group' => 'حاشیه'],
+        'border_width_start' => ['prefix' => 'border-s', 'css' => 'border-inline-start-width', 'kind' => 'scale', 'scale' => 'border_width', 'label' => 'ضخامت حاشیه سمت شروع', 'group' => 'حاشیه'],
+        'border_width_end' => ['prefix' => 'border-e', 'css' => 'border-inline-end-width', 'kind' => 'scale', 'scale' => 'border_width', 'label' => 'ضخامت حاشیه سمت پایان', 'group' => 'حاشیه'],
+        'border_color_start' => ['prefix' => 'border-s', 'css' => 'border-inline-start-color', 'kind' => 'color', 'label' => 'رنگ حاشیه سمت شروع', 'group' => 'رنگ‌ها'],
+        'border_color_end' => ['prefix' => 'border-e', 'css' => 'border-inline-end-color', 'kind' => 'color', 'label' => 'رنگ حاشیه سمت پایان', 'group' => 'رنگ‌ها'],
         'outline_width' => ['prefix' => 'outline', 'css' => 'outline-width', 'kind' => 'scale', 'scale' => 'border_width', 'label' => 'ضخامت خط بیرونی', 'group' => 'حاشیه'],
         'outline_offset' => ['prefix' => 'outline-offset', 'css' => 'outline-offset', 'kind' => 'scale', 'scale' => 'spacing', 'label' => 'فاصله خط بیرونی', 'group' => 'حاشیه'],
         'outline_style' => ['prefix' => 'outline', 'css' => 'outline-style', 'kind' => 'keyword', 'label' => 'نوع خط بیرونی', 'group' => 'حاشیه'],
@@ -301,6 +315,7 @@ final class TailwindTables
 
         // ── عملکرد ──
         'will_change' => ['prefix' => 'will-change', 'css' => 'will-change', 'kind' => 'keyword', 'label' => 'تغییر قصد', 'group' => 'تعامل'],
+        'truncate' => ['prefix' => '', 'css' => '', 'kind' => 'keyword', 'label' => 'بریدن متن بلند (سهنقطه)', 'group' => 'تایپوگرافی', 'map' => ['yes' => 'truncate']],
     ];
 
     /**
@@ -366,6 +381,7 @@ final class TailwindTables
         'hyphens' => ['none', 'manual', 'auto'],
         'text_wrap' => ['wrap', 'nowrap', 'balance', 'pretty'],
         'will_change' => ['auto', 'scroll-position', 'contents', 'transform'],
+        'truncate' => ['yes'],
     ];
 
     /**

@@ -10,7 +10,8 @@
     $deviceLabel = ['wide' => 'عریض', 'desktop' => 'دسکتاپ', 'tablet' => 'تبلت', 'mobile' => 'موبایل'][$device] ?? 'دسکتاپ';
     $resolvedPage = app(\Elearnac\PageBuilder\Services\ResponsiveSettings::class)->resolve($pageSettings, $device);
 @endphp
-<div class="pb-canvas mx-auto w-full" style="max-width: {{ $deviceWidth }};">
+<div :class="previewDark ? 'dark' : ''">
+    <div class="pb-canvas mx-auto w-full" style="max-width: {{ $deviceWidth }};">
     <div class="mb-2 flex items-center justify-between px-1 text-[11px] text-slate-400">
         <span><i class="far fa-eye me-1"></i>پیشنمایش زنده — {{ $deviceLabel }}</span>
         <span>{{ count($document) }} المان در صفحه</span>
@@ -64,4 +65,5 @@
             </div>
         @endif
     </div>
+</div>
 </div>

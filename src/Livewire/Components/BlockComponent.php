@@ -43,7 +43,7 @@ abstract class BlockComponent extends Component
         return $this->responsive()->value($this->settings, $key, $default, $device);
     }
 
-    private function responsive(): ResponsiveSettings
+    protected function responsive(): ResponsiveSettings
     {
         return app(ResponsiveSettings::class);
     }

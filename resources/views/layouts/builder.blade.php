@@ -58,10 +58,10 @@
         .pb-block-tools button { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 4px; background: #f8fafc; color: #475569; font-size: 9px; }
         .pb-block-tools button:hover { background: #ccfbf1; color: #0f766e; }
         .pb-block-tools .pb-block-delete { background: #e11d48; color: #fff; }
-        html.dark .pb-dropzone { border-color: rgba(94,234,212,.45); background: rgba(24,183,165,.06); color: #5eead4; }
-        html.dark .pb-dropzone-help { color: #64748b; }
-        html.dark .pb-block-tools { border-color: #334155; background: #0f172a; box-shadow: 0 4px 12px rgba(0,0,0,.4); }
-        html.dark .pb-block-tools button { background: #1e293b; color: #cbd5e1; }
+        .dark .pb-dropzone { border-color: rgba(94,234,212,.45); background: rgba(24,183,165,.06); color: #5eead4; }
+        .dark .pb-dropzone-help { color: #64748b; }
+        .dark .pb-block-tools { border-color: #334155; background: #0f172a; box-shadow: 0 4px 12px rgba(0,0,0,.4); }
+        .dark .pb-block-tools button { background: #1e293b; color: #cbd5e1; }
         [data-page-builder-preview] [id*="trustseal"],
         [data-page-builder-preview] [class*="trustseal"],
         [data-page-builder-preview] [class*="trust-seal"],

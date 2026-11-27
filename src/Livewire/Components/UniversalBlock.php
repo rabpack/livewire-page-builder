@@ -30,6 +30,19 @@ class UniversalBlock extends BlockComponent
         $this->view = $view;
     }
 
+    public function setting(string $key, mixed $default = null): mixed
+    {
+        $value = $this->responsive()->value($this->settings, $key, null, $this->device);
+
+        if ($value === null) {
+            // Documents saved before a field existed (or hand-written documents)
+            // fall back to the registry defaults so the widget still renders.
+            $value = app(ComponentRegistry::class)->defaults($this->type)[$key] ?? $default;
+        }
+
+        return $value;
+    }
+
     public function render()
     {
         $definition = app(ComponentRegistry::class)->get($this->type) ?: [];

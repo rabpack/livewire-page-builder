@@ -4,7 +4,9 @@
         {{-- A block whose element no longer exists must not break the whole page. --}}
         @continue
     @endif
-    <div data-pb-path="{{ (string) $loop->index }}">
+    {{-- pb-block carries the shared CSS-variable defaults so helper classes (pb-card,
+         pb-title, ...) resolve identically to the builder preview. --}}
+    <div class="pb-block" data-pb-path="{{ (string) $loop->index }}">
         @livewire('page-builder.component.'.$blockType, $registry->mountProps($blockType, [
             'settings' => $block['settings'],
             'children' => $block['children'] ?? [],

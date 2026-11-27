@@ -326,6 +326,10 @@ final class TailwindCatalog
                 : '-webkit-line-clamp:'.$cssValue.';display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden',
             // Background colour must never lose to a wrapping page background.
             'background_color' => 'background-color:'.$cssValue.' !important',
+            // Tailwind's rounded-s-* / rounded-e-* set BOTH logical corners of one side.
+            'border_radius_start' => 'border-start-start-radius:'.$cssValue.';border-end-start-radius:'.$cssValue,
+            'border_radius_end' => 'border-start-end-radius:'.$cssValue.';border-end-end-radius:'.$cssValue,
+            'truncate' => 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap',
             default => $cssProperty.':'.$cssValue,
         };
     }

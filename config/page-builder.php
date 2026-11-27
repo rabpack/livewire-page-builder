@@ -49,7 +49,11 @@ return [
         'category_key' => 'category_id',
     ],
 
-    'components' => require __DIR__.'/components/container.php',
+    'components' => array_replace_recursive(
+        require __DIR__.'/components/container.php',
+        require __DIR__.'/components/basic.php',
+        require __DIR__.'/components/dynamic.php',
+    ),
 
     'fonts' => [
         'default' => 'site',
