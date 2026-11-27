@@ -1,3 +1,9 @@
+<style data-page-builder-block-style>
+{!! app(\Elearnac\PageBuilder\Services\ResponsiveStyles::class)->documentCss($document) !!}
+</style>
+<style data-page-builder-tailwind>
+{!! app(\Elearnac\PageBuilder\Support\TailwindCatalog::class)->documentCss($document) !!}
+</style>
 @php
     $deviceWidths = ['wide' => '100%', 'mobile' => '390px', 'tablet' => '768px', 'desktop' => '1180px'];
     $deviceWidth = $deviceWidths[$device] ?? 'none';

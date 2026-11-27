@@ -100,6 +100,43 @@
         </div>
     </section>
 
+    <section class="rounded-xl border border-brand-200 bg-brand-50/40 p-3 dark:border-brand-500/30 dark:bg-brand-500/5">
+        <h3 class="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-brand-700 dark:text-brand-300">
+            <i class="far fa-palette text-[10px]"></i>توکنهای طراحی سراسری
+        </h3>
+        <p class="mb-3 text-[10px] leading-4 text-slate-500 dark:text-slate-400">هر توکن را یکبار تعریف کنید؛ تمام المانهایی که از آن استفاده میکنند بهصورت خودکار بروز میشوند.</p>
+        @foreach (\Elearnac\PageBuilder\Support\DesignTokens::TYPES as $tokenType => $tokenLabel)
+            <div class="mb-3">
+                <div class="mb-1.5 flex items-center justify-between">
+                    <h4 class="text-[11px] font-extrabold text-slate-700 dark:text-slate-200">{{ $tokenLabel }}</h4>
+                    <button type="button" wire:click="addToken('{{ $tokenType }}')" class="rounded border border-brand-300 bg-white px-1.5 py-0.5 text-[9px] font-bold text-brand-600 hover:bg-brand-50 dark:border-brand-500/40 dark:bg-slate-800 dark:text-brand-300">+ توکن</button>
+                </div>
+                <div class="space-y-1">
+                    @forelse ($designTokens[$tokenType] ?? [] as $tokenId => $token)
+                        <div class="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-800">
+                            @if ($tokenType === 'color')
+                                <input type="color" value="{{ preg_match('/^#[0-9a-fA-F]{3,8}$/', $token['value']) ? $token['value'] : '#000000' }}"
+                                       wire:change="setTokenValue('{{ $tokenType }}', '{{ $tokenId }}', 'value', $event.target.value)"
+                                       class="size-6 shrink-0 cursor-pointer rounded border border-slate-200 p-0.5 dark:border-slate-700">
+                            @endif
+                            <input type="text" value="{{ $token['label'] }}"
+                                   wire:input.debounce.300ms="setTokenValue('{{ $tokenType }}', '{{ $tokenId }}', 'label', $event.target.value)"
+                                   class="min-w-0 flex-1 rounded border border-slate-200 px-1.5 py-1 text-[10px] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+                            <input type="text" dir="ltr" value="{{ $token['value'] }}"
+                                   wire:input.debounce.300ms="setTokenValue('{{ $tokenType }}', '{{ $tokenId }}', 'value', $event.target.value)"
+                                   class="w-20 rounded border border-slate-200 px-1.5 py-1 text-[10px] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+                            <button type="button" wire:click="removeToken('{{ $tokenType }}', '{{ $tokenId }}')" title="حذف توکن"
+                                    class="shrink-0 px-1 text-xs text-rose-500 hover:text-rose-700">×</button>
+                        </div>
+                    @empty
+                        <p class="rounded border border-dashed border-slate-300 p-2 text-center text-[9px] text-slate-400">توکنی تعریف نشده است.</p>
+                    @endforelse
+                </div>
+            </div>
+        @endforeach
+        <code class="block rounded bg-slate-900 p-2 text-[9px] leading-4 text-emerald-300" dir="ltr">var(--pb-token-color-brand)</code>
+    </section>
+
     <a href="{{ route('page-builder.submissions') }}" class="flex items-center justify-center gap-1.5 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-[11px] font-bold text-brand-700 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-300">
         <i class="far fa-inbox text-[10px]"></i>مشاهده پیامهای فرمها
     </a>

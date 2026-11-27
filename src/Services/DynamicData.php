@@ -34,9 +34,16 @@ final class DynamicData
         }
 
         $category = data_get($settings, 'category_id');
-        $categoryColumn = data_get($definition, 'category_key');
-        if ($category !== '' && $category !== null && $categoryColumn) {
-            $query->where($categoryColumn, $category);
+        if ($category !== '' && $category !== null) {
+            $relation = data_get($definition, 'category_relation');
+            $categoryColumn = data_get($definition, 'category_key');
+
+            if ($relation) {
+                $relationKey = data_get($definition, 'category_relation_key', 'id');
+                $query->whereHas($relation, fn ($query) => $query->where($relationKey, $category));
+            } elseif ($categoryColumn) {
+                $query->where($categoryColumn, $category);
+            }
         }
 
         if (data_get($settings, 'featured_only')) {
@@ -50,7 +57,7 @@ final class DynamicData
             $column = data_get($settings, $setting, $fallback);
             if (in_array($column, ['latest', 'oldest', 'title'], true)) {
                 $column = $column === 'title' ? (data_get($definition, 'title', 'title')) : 'created_at';
-                $query->orderBy($column, $column === 'title' ? 'asc' : ($column === 'created_at' && data_get($settings, 'order') === 'oldest' ? 'asc' : 'desc'));
+                $query->orderBy($column, $column === 'created_at' && data_get($settings, 'order') === 'oldest' ? 'asc' : 'desc');
                 break;
             }
         }
@@ -63,31 +70,55 @@ final class DynamicData
 
     private function normalize(array $records, array $settings, array $definition = []): Collection
     {
-        return collect($records)->map(function ($record) use ($settings, $definition) {
-            if ($record instanceof \ArrayAccess || is_object($record)) {
-                $item = [
-                    'title' => (string) data_get($record, data_get($definition, 'title', 'title'), ''),
-                    'text' => (string) data_get($record, data_get($definition, 'text', 'description'), ''),
-                    'meta' => (string) data_get($record, data_get($definition, 'meta', ''), ''),
-                    'image' => $this->media->url(data_get($record, data_get($definition, 'image', ''), null)),
-                    'url' => $this->url($record, $definition),
-                ];
+        return collect($records)->map(function ($record) use ($definition) {
+            // Manual (static) items already carry their own keys — preserve them.
+            if (is_array($record) && ! ($record instanceof \ArrayAccess)) {
+                $item = $record;
+                $item['image'] = $this->resolveImage($item['image'] ?? null);
+                $item['instructor_image'] = $this->resolveImage($item['instructor_image'] ?? null);
             } else {
-                $item = is_array($record) ? $record : [];
-                $item['image'] = $this->media->url($item['image'] ?? null);
+            $item = [
+                'title' => (string) data_get($record, data_get($definition, 'title', 'title'), ''),
+                'text' => (string) data_get($record, data_get($definition, 'text', 'description'), ''),
+                'short_text' => (string) data_get($record, data_get($definition, 'short_text', 'short_description'), ''),
+                'meta' => (string) data_get($record, data_get($definition, 'meta', ''), ''),
+                'price' => (string) data_get($record, data_get($definition, 'price', 'price'), ''),
+                'discount' => (string) data_get($record, data_get($definition, 'discount', 'discount'), ''),
+                'rating' => (int) data_get($record, data_get($definition, 'rating', 'rating'), 0),
+                'instructor' => (string) data_get($record, data_get($definition, 'instructor', 'teacher.name'), ''),
+                'instructor_image' => $this->resolveImage(data_get($record, data_get($definition, 'instructor_image', 'teacher.avatar_id'), null)),
+                'image' => $this->resolveImage(data_get($record, data_get($definition, 'image', ''), null)),
+                'duration' => (string) data_get($record, data_get($definition, 'duration', 'duration'), ''),
+                'url' => $this->url($record, $definition),
+            ];
             }
 
             $item['image'] ??= null;
-            $item['url'] ??= '#';
             $item['title'] ??= '';
             $item['text'] ??= '';
+            $item['short_text'] ??= '';
             $item['meta'] ??= '';
+            $item['price'] ??= '';
+            $item['discount'] ??= '';
+            $item['rating'] ??= 0;
+            $item['instructor'] ??= '';
+            $item['instructor_image'] ??= null;
+            $item['duration'] ??= '';
+            $item['url'] ??= '#';
 
             return $item;
-        })->filter(fn (array $item) => $item['title'] !== '' || $item['text'] !== '' || $item['image'] !== null)->values();
+        })->filter(fn (array $item) => $item['title'] !== '' || $item['text'] !== '' || $item['image'] !== null || $item['instructor'] !== '' || $item['price'] !== '')->values();
     }
 
-    private function url(object $record, array $definition): string
+    private function resolveImage(mixed $value): ?string
+    {
+        if (is_string($value) && $value !== '' && (str_starts_with($value, 'http') || str_starts_with($value, '/'))) {
+            return $value;
+        }
+        return $this->media->url($value);
+    }
+
+    private function url($record, array $definition): string
     {
         $route = data_get($definition, 'route');
         if ($route && function_exists('route')) {

@@ -35,16 +35,18 @@ class UniversalBlock extends BlockComponent
         $definition = app(ComponentRegistry::class)->get($this->type) ?: [];
         $view = 'page-builder::components.universal.'.$this->view;
         if (! view()->exists($view)) {
-            $view = 'page-builder::components.universal.text';
+            $view = 'page-builder::components.universal.container';
         }
 
         $responsive = app(ResponsiveSettings::class);
         $settings = $responsive->resolve($this->settings, $this->device);
         $source = (string) ($settings['source'] ?? data_get($definition, 'source', 'static'));
         $items = app(DynamicData::class)->items($source, $settings);
-        $images = app(MediaResolver::class)->urls($settings['images'] ?? []);
+        $media = app(MediaResolver::class);
         $rawImage = $this->setting('image');
-        $image = is_array($rawImage) || is_bool($rawImage) ? null : app(MediaResolver::class)->url($rawImage);
+        $imageIds = is_array($rawImage) ? $rawImage : [];
+        $images = $media->urls($settings['images'] ?? $imageIds);
+        $image = $media->url($imageIds[0] ?? (is_bool($rawImage) ? null : $rawImage));
         $variant = (string) ($settings['variant'] ?? data_get($definition, 'variant', $this->type));
         $style = app(StyleCompiler::class)->variables($this->settings, $this->device);
         $classes = app(StyleCompiler::class)->classes($settings);

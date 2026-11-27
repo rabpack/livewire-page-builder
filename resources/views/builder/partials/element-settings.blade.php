@@ -2,7 +2,8 @@
     $type = (string) data_get($document, $selected.'.type');
     $definition = $components[$type] ?? ['fields' => []];
     $componentDefinition = app(\Elearnac\PageBuilder\ComponentRegistry::class)->get($type) ?? [];
-    $canHaveChildren = ($componentDefinition['view'] ?? '') === 'layout';
+    $canHaveChildren = (bool) data_get($componentDefinition, 'children')
+        || ($componentDefinition['view'] ?? '') === 'layout';
     $fieldGroups = ['content' => [], 'style' => [], 'advanced' => []];
     foreach ($definition['fields'] ?? [] as $fieldKey => $field) {
         $section = $field['section'] ?? (in_array($field['type'] ?? '', ['color', 'number']) ? 'style' : 'content');
@@ -66,6 +67,7 @@
         @endforelse
     </div>
 @endforeach
+
 
 <div x-show="settingsTab==='advanced'" class="rounded-xl border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-800/60">
     <p class="mb-2 flex items-center gap-1.5 text-[11px] font-extrabold text-slate-700 dark:text-slate-200">

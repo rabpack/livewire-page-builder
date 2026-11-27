@@ -1,7 +1,9 @@
 @php
     $designDevice = $designDevice ?? 'desktop';
     $basePath = 'document.'.$selected.'.settings.'.$key;
-    $fieldPath = $designDevice === 'desktop'
+    // Tailwind declarations carry their own breakpoint per row, so they are
+    // never duplicated into the per-device override tree.
+    $fieldPath = ($designDevice === 'desktop' || ($field['type'] ?? '') === 'styles')
         ? $basePath
         : 'document.'.$selected.'.settings.responsive.'.$designDevice.'.'.$key;
     $fieldValue = data_get($document, $fieldPath, data_get($document, $basePath, $field['default'] ?? null));
@@ -76,6 +78,10 @@
 
         @case('repeater')
             @include('page-builder::builder.partials.repeater-field', ['settingsPath' => $fieldPath])
+            @break
+
+        @case('styles')
+            @include('page-builder::builder.partials.styles-field', ['settingsPath' => $fieldPath])
             @break
 
         @default

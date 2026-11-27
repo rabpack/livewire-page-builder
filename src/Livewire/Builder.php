@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -16,11 +17,15 @@ use Elearnac\PageBuilder\Models\BuilderPage;
 use Elearnac\PageBuilder\Services\DocumentTree;
 use Elearnac\PageBuilder\Services\FieldPresentation;
 use Elearnac\PageBuilder\Services\FontRegistry;
+use Elearnac\PageBuilder\Services\RevisionService;
+use Elearnac\PageBuilder\Support\DesignTokens;
 
 #[Layout('page-builder::layouts.builder')]
 class Builder extends Component
 {
     private const DEVICES = ['wide', 'desktop', 'tablet', 'mobile'];
+    private const GRID_TYPES = ['grid', 'row'];
+    private const GRID_OPTIONS = [1 => 1, 2 => 2, 3 => 3, 4 => 4, 6 => 6, 12 => 12];
 
     public ?int $pageId = null;
     public string $pageTitle = '';
@@ -43,6 +48,7 @@ class Builder extends Component
     public ?string $selected = null;
     public string $activeParent = '';
     public string $fileKey = 'images';
+    public string $filePath = 'settings.images';
     public string $device = 'desktop';
     public string $designDevice = 'desktop';
     public ?string $savedAt = null;
@@ -52,6 +58,7 @@ class Builder extends Component
     public array $clipboard = [];
     public string $importText = '';
     public string $exportText = '';
+    public string $revisionLabel = '';
 
     public function mount(string $slug): void
     {
@@ -63,6 +70,7 @@ class Builder extends Component
         $this->pageSlug = (string) $page->slug;
         $documentColumn = config('page-builder.document_column', 'document');
         $this->document = $this->tree()->prune((array) ($page->{$documentColumn} ?? []));
+        $this->syncAllGrids();
         $this->pageSettings = array_merge($this->pageSettings, (array) data_get($page, 'settings', []));
 
         $editRoute = (string) config('page-builder.edit_route', 'panel.page.edit');
@@ -73,11 +81,73 @@ class Builder extends Component
 
         $this->selected = count($this->document) ? '0' : null;
         $this->activeParent = '';
+        $this->ensureInitialRevision();
+    }
+
+    private function ensureInitialRevision(): void
+    {
+        $revisions = app(RevisionService::class);
+        if ($this->document === [] || $revisions->forPage($this->pageId)->isNotEmpty()) {
+            return;
+        }
+        $revisions->create($this->pageId, $this->document, $this->pageSettings, 'نسخه اولیه');
+    }
+
+    #[Computed]
+    public function revisions()
+    {
+        return app(RevisionService::class)->forPage($this->pageId);
+    }
+
+    public function saveRevision(): void
+    {
+        $this->validate(['revisionLabel' => 'nullable|string|max:120']);
+        $label = trim($this->revisionLabel);
+        $label = $label !== '' ? $label : 'نسخه '.now()->format('Y/m/d H:i');
+        app(RevisionService::class)->create($this->pageId, $this->document, $this->pageSettings, $label);
+        $this->revisionLabel = '';
+        unset($this->revisions);
+        Toaster::success('نسخه جدید صفحه ذخیره شد.');
+    }
+
+    public function restoreRevision(string $id): void
+    {
+        $revision = $this->ownedRevision($id);
+        if (! $revision) {
+            Toaster::error('نسخه مورد نظر یافت نشد.');
+            return;
+        }
+        $this->document = $revision->document ?? [];
+        $this->pageSettings = array_merge($this->pageSettings, $revision->settings ?? []);
+        $this->selected = count($this->document) ? '0' : null;
+        $this->activeParent = '';
+        $this->syncAllGrids();
+        $this->persistPage();
+        Toaster::success('نسخه صفحه بازیابی شد.');
+    }
+
+    public function deleteRevision(string $id): void
+    {
+        $revision = $this->ownedRevision($id);
+        if (! $revision) {
+            Toaster::error('نسخه مورد نظر یافت نشد.');
+            return;
+        }
+        app(RevisionService::class)->delete($revision);
+        unset($this->revisions);
+        Toaster::success('نسخه حذف شد.');
+    }
+
+    private function ownedRevision(string $id): ?object
+    {
+        return app(RevisionService::class)->forPage($this->pageId)
+            ->firstWhere('id', (int) $id);
     }
 
     public function updated(string $name): void
     {
         $this->savedAt = null;
+        $this->syncChangedGrid($name);
 
         if (str_starts_with($name, 'pageSettings.')) {
             $rules = $this->pageSettingRules();
@@ -134,8 +204,24 @@ class Builder extends Component
         $this->persistPage();
     }
 
+    private function commitHistory(): void
+    {
+        if (($this->history[$this->historyIndex] ?? null) === $this->document) {
+            return;
+        }
+
+        $this->history = array_slice($this->history, 0, $this->historyIndex + 1);
+        $this->history[] = $this->document;
+        if (count($this->history) > 30) {
+            array_shift($this->history);
+        }
+        $this->historyIndex = count($this->history) - 1;
+    }
+
     private function persistPage(): void
     {
+        $this->commitHistory();
+
         if (! $this->pageId) {
             return;
         }
@@ -162,12 +248,139 @@ class Builder extends Component
             return null;
         }
 
-        return [
+        $block = [
             'type' => $type,
             'settings' => array_replace_recursive($this->registry()->defaults($type), $overrides),
             'children' => [],
             'devices' => ['desktop' => true, 'tablet' => true, 'mobile' => true, 'wide' => true],
         ];
+
+        if (in_array($type, self::GRID_TYPES, true)) {
+            $block['children'] = $this->gridSlots((int) ($block['settings']['columns'] ?? 3));
+        }
+
+        return $block;
+    }
+
+    private function gridSlots(int $columns): array
+    {
+        $slots = [];
+        [$span, $extra] = $this->gridSpan($columns);
+
+        for ($index = 0; $index < $columns; $index++) {
+            $slots[] = $this->gridSlot($span + ($index < $extra ? 1 : 0));
+        }
+
+        return $slots;
+    }
+
+    private function gridSlot(int $span): array
+    {
+        return [
+            'type' => 'column',
+            'settings' => ['column_span' => $span],
+            'children' => [],
+            'devices' => ['desktop' => true, 'tablet' => true, 'mobile' => true, 'wide' => true],
+            'slot' => true,
+        ];
+    }
+
+    private function syncChangedGrid(string $name): void
+    {
+        if (! preg_match('/^document\.(.+)\.settings\.(?:responsive\.(wide|tablet|mobile)\.)?columns$/', $name, $matches)) {
+            return;
+        }
+
+        $this->syncGridColumns($matches[1]);
+    }
+
+    private function syncGridColumns(string $path): void
+    {
+        $type = (string) data_get($this->document, $path.'.type');
+        if (! in_array($type, self::GRID_TYPES, true)) {
+            return;
+        }
+
+        $counts = $this->gridColumnCounts($path);
+        $children = array_values((array) data_get($this->document, $path.'.children', []));
+        $needed = max($counts);
+
+        while (count($children) < $needed) {
+            $children[] = $this->gridSlot(12);
+        }
+
+        while (count($children) > $needed && $this->isRemovableSlot(end($children))) {
+            array_pop($children);
+        }
+
+        foreach (self::DEVICES as $device) {
+            $columns = $counts[$device];
+            [$span, $extra] = $this->gridSpan($columns);
+
+            foreach ($children as $index => $child) {
+                $value = $span + ($index < $extra ? 1 : 0);
+                if ($device === 'desktop') {
+                    $child['settings']['column_span'] = $value;
+                } else {
+                    $child['settings']['responsive'][$device]['column_span'] = $value;
+                }
+                $child['devices'][$device] = $index < $columns || ! $this->isRemovableSlot($child);
+                $children[$index] = $child;
+            }
+        }
+
+        data_set($this->document, $path.'.children', $children);
+    }
+
+    private function isRemovableSlot(mixed $child): bool
+    {
+        if (! is_array($child) || empty($child['slot']) || ! empty($child['children'])) {
+            return false;
+        }
+
+        return count((array) ($child['settings'] ?? [])) <= 2;
+    }
+
+    private function syncAllGrids(): void
+    {
+        $this->syncGridTree('', $this->document);
+    }
+
+    private function syncGridTree(string $parent, array $blocks): void
+    {
+        foreach (array_keys($blocks) as $index) {
+            $path = $parent === '' ? (string) $index : $parent.'.children.'.$index;
+
+            if (in_array((string) data_get($this->document, $path.'.type'), self::GRID_TYPES, true)) {
+                $this->syncGridColumns($path);
+            }
+
+            $this->syncGridTree($path.'.children', (array) data_get($this->document, $path.'.children', []));
+        }
+    }
+
+    /** @return array<string, int> */
+    private function gridColumnCounts(string $path): array
+    {
+        $base = (int) data_get($this->document, $path.'.settings.columns', 3);
+        $counts = [];
+
+        foreach (self::DEVICES as $device) {
+            $value = $device === 'desktop'
+                ? $base
+                : data_get($this->document, $path.'.settings.responsive.'.$device.'.columns', $base);
+            $counts[$device] = max(1, min(12, (int) $value));
+        }
+
+        return $counts;
+    }
+
+    /** @return array{0: int, 1: int} */
+    private function gridSpan(int $columns): array
+    {
+        $columns = max(1, min(12, $columns));
+
+        return [intdiv(12, $columns), 12 % $columns];
     }
 
     public function tree(): DocumentTree
@@ -190,6 +403,7 @@ class Builder extends Component
 
         $this->selected = $this->tree()->insert($this->document, $parent, $index, $block);
         $this->activeParent = $this->canHaveChildren($type) ? $this->selected : $parent;
+        $this->syncGridColumns($parent);
         $this->syncSelection();
         $this->persistPage();
     }
@@ -197,6 +411,21 @@ class Builder extends Component
     public function setFileKey(string $key): void
     {
         $this->fileKey = preg_replace('/[^a-zA-Z0-9_]/', '', $key) ?: 'images';
+        $this->filePath = $this->fileSettingPath($this->fileKey);
+    }
+
+    private function fileSettingPath(string $key): string
+    {
+        if ($this->selected === null) {
+            return '';
+        }
+
+        $path = $this->selected.'.settings.';
+        if ($this->designDevice !== 'desktop') {
+            $path .= 'responsive.'.$this->designDevice.'.';
+        }
+
+        return $path.$key;
     }
 
     public function setDevice(string $device): void
@@ -242,6 +471,11 @@ class Builder extends Component
             }
         }
 
+        if ($this->selected !== null) {
+            $this->syncGridColumns($this->selected);
+        }
+
+        $this->syncSelection();
         $this->persistPage();
     }
 
@@ -257,7 +491,10 @@ class Builder extends Component
 
     public function canHaveChildren(string $type): bool
     {
-        return (string) data_get($this->registry()->get($type), 'view') === 'layout';
+        $definition = $this->registry()->get($type);
+
+        return (bool) data_get($definition, 'children')
+            || (string) data_get($definition, 'view') === 'layout';
     }
 
     #[On('pb-file')]
@@ -271,7 +508,7 @@ class Builder extends Component
         }
 
         $id = (int) $id;
-        $path = $this->selected.'.settings.'.$this->fileKey;
+        $path = $this->filePath ?: $this->fileSettingPath($this->fileKey);
         $images = (array) $this->tree()->value($this->document, $path, []);
         if (! in_array($id, $images, true)) {
             $images[] = $id;
@@ -288,7 +525,7 @@ class Builder extends Component
         if ($key !== null) {
             $this->setFileKey($key);
         }
-        $path = $this->selected.'.settings.'.$this->fileKey;
+        $path = $this->filePath ?: $this->fileSettingPath($this->fileKey);
         $images = (array) $this->tree()->value($this->document, $path, []);
         unset($images[$index]);
         $this->tree()->setValue($this->document, $path, array_values($images));
@@ -351,6 +588,7 @@ class Builder extends Component
         $parent ??= $this->activeParent;
         $this->selected = $this->tree()->insert($this->document, $parent, PHP_INT_MAX, $block);
         $this->activeParent = $this->canHaveChildren($type) ? $this->selected : $parent;
+        $this->syncGridColumns($parent);
         $this->syncSelection();
         $this->persistPage();
     }
@@ -365,12 +603,47 @@ class Builder extends Component
         $type = (string) $this->tree()->value($this->document, $path.'.type');
         $this->activeParent = $this->canHaveChildren($type) ? $path : (string) ($this->tree()->parent($path) ?? '');
         $this->syncSelection();
+        $this->dispatch('pb-selected', path: $path);
+    }
+
+    public function deselect(): void
+    {
+        $this->selected = null;
+        $this->activeParent = '';
+        $this->dispatch('pb-selected', path: '');
+    }
+
+    public function selectRelative(int $delta): void
+    {
+        $paths = $this->flattenLayerPaths(
+            app(\Elearnac\PageBuilder\Services\LayerNavigator::class)->tree($this->document)
+        );
+        if ($paths === []) {
+            return;
+        }
+        $current = $this->selected === null ? -1 : (int) array_search($this->selected, $paths, true);
+        $next = max(0, min(count($paths) - 1, $current + $delta));
+        $this->selectBlock($paths[$next]);
+    }
+
+    /** @return array<int, string> */
+    private function flattenLayerPaths(array $nodes): array
+    {
+        $paths = [];
+        foreach ($nodes as $node) {
+            $paths[] = $node['path'];
+            foreach ($this->flattenLayerPaths((array) ($node['children'] ?? [])) as $child) {
+                $paths[] = $child;
+            }
+        }
+
+        return $paths;
     }
 
     private function syncSelection(): void
     {
         $type = $this->selected === null ? '' : (string) $this->tree()->value($this->document, $this->selected.'.type');
-        $this->fileKey = $this->firstFileField($type);
+        $this->setFileKey($this->firstFileField($type));
     }
 
     private function firstFileField(string $type): string
@@ -435,6 +708,76 @@ class Builder extends Component
         $this->selected = $moved;
         $this->activeParent = $parent;
         $this->syncSelection();
+        $this->persistPage();
+    }
+
+    public function toggleBlockVisibility(string $path): void
+    {
+        $block = $this->tree()->get($this->document, $path);
+        if (! $block) {
+            return;
+        }
+
+        $this->pushHistory();
+        $this->tree()->setValue($this->document, $path.'.hidden', ! ($block['hidden'] ?? false));
+        $this->persistPage();
+    }
+
+    public function renameBlock(string $path, string $label): void
+    {
+        if (! $this->tree()->get($this->document, $path)) {
+            return;
+        }
+
+        $this->tree()->setValue($this->document, $path.'.label', trim(mb_substr($label, 0, 60)));
+        $this->persistPage();
+    }
+
+    public function moveLayer(string $from, string $to, string $place): void
+    {
+        if ($from === '' || $from === $to || ! $this->tree()->get($this->document, $from)) {
+            return;
+        }
+        if ($this->tree()->isDescendant($to, $from)) {
+            return;
+        }
+
+        if ($place === 'end') {
+            $parent = $to;
+            $index = PHP_INT_MAX;
+        } else {
+            $parent = (string) ($this->tree()->parent($to) ?? '');
+            $index = $this->tree()->index($to);
+        }
+
+        $this->pushHistory();
+        $moved = $this->tree()->move($this->document, $from, $parent, $index);
+        if ($moved === null) {
+            return;
+        }
+        $this->selected = $moved;
+        $this->activeParent = $parent;
+        $this->syncSelection();
+        $this->persistPage();
+    }
+
+    public function updateInlineValue(string $path, string $key, string $value): void
+    {
+        if (! in_array($key, ['title', 'subtitle', 'body', 'label'], true)) {
+            return;
+        }
+        if (! $this->tree()->get($this->document, $path)) {
+            return;
+        }
+
+        $value = trim(mb_substr($value, 0, 2000));
+        $previous = (string) $this->tree()->value($this->document, $path.'.settings.'.$key, '');
+        if ($value === $previous) {
+            return;
+        }
+
+        $this->pushHistory();
+        $this->tree()->setValue($this->document, $path.'.settings.'.$key, $value);
         $this->persistPage();
     }
 
@@ -545,6 +888,95 @@ class Builder extends Component
         $this->persistPage();
     }
 
+    public function addStyleItem(string $path): void
+    {
+        $styles = (array) $this->tree()->value($this->document, $path.'.settings.styles', []);
+        $styles[] = ['property' => 'width', 'breakpoint' => '', 'dark' => false, 'value' => '', 'unit' => ''];
+        $this->tree()->setValue($this->document, $path.'.settings.styles', array_values($styles));
+        $this->persistPage();
+    }
+
+    public function removeStyleItem(string $path, int $index): void
+    {
+        $styles = (array) $this->tree()->value($this->document, $path.'.settings.styles', []);
+        unset($styles[$index]);
+        $this->tree()->setValue($this->document, $path.'.settings.styles', array_values($styles));
+        $this->persistPage();
+    }
+
+    /** Changing the property invalidates a value captured for the previous one. */
+    public function setStyleProperty(string $path, int $index, string $property): void
+    {
+        $styles = (array) $this->tree()->value($this->document, $path.'.settings.styles', []);
+        if (! isset($styles[$index])) {
+            return;
+        }
+
+        $styles[$index]['property'] = $property;
+        $styles[$index]['value'] = '';
+        $styles[$index]['unit'] = '';
+        $this->tree()->setValue($this->document, $path.'.settings.styles', array_values($styles));
+        $this->persistPage();
+    }
+
+    /** A preset token carries no unit — picking one must drop the old unit. */
+    public function setStylePreset(string $path, int $index, string $preset): void
+    {
+        $styles = (array) $this->tree()->value($this->document, $path.'.settings.styles', []);
+        if (! isset($styles[$index])) {
+            return;
+        }
+
+        $styles[$index]['value'] = $preset;
+        $styles[$index]['unit'] = '';
+        $this->tree()->setValue($this->document, $path.'.settings.styles', array_values($styles));
+        $this->persistPage();
+    }
+
+    public function setTokenValue(string $type, string $id, string $field, mixed $value): void
+    {
+        if (! array_key_exists($type, DesignTokens::TYPES) || ! in_array($field, ['label', 'value'], true)) {
+            return;
+        }
+        $cleanId = preg_replace('/[^a-zA-Z0-9\-]/', '', $id) ?? '';
+        if ($cleanId === '') {
+            return;
+        }
+        $tokens = DesignTokens::normalize($this->pageSettings['design_tokens'] ?? []);
+        if (! isset($tokens[$type][$cleanId])) {
+            $tokens[$type][$cleanId] = ['label' => $cleanId, 'value' => ''];
+        }
+        $tokens[$type][$cleanId][$field] = (string) $value;
+        $this->pageSettings['design_tokens'] = $tokens;
+        $this->persistPage();
+    }
+
+    public function addToken(string $type): void
+    {
+        if (! array_key_exists($type, DesignTokens::TYPES)) {
+            return;
+        }
+        $tokens = DesignTokens::normalize($this->pageSettings['design_tokens'] ?? []);
+        $id = 'token-'.substr(md5(uniqid('', true)), 0, 8);
+        $tokens[$type][$id] = [
+            'label' => 'توکن جدید',
+            'value' => $type === 'color' ? '#18b7a5' : ($type === 'size' ? '16px' : 'site'),
+        ];
+        $this->pageSettings['design_tokens'] = $tokens;
+        $this->persistPage();
+    }
+
+    public function removeToken(string $type, string $id): void
+    {
+        if (! array_key_exists($type, DesignTokens::TYPES)) {
+            return;
+        }
+        $tokens = DesignTokens::normalize($this->pageSettings['design_tokens'] ?? []);
+        unset($tokens[$type][$id]);
+        $this->pageSettings['design_tokens'] = $tokens;
+        $this->persistPage();
+    }
+
     public function selectedTrail(): array
     {
         $trail = [['path' => '', 'label' => 'صفحه']];
@@ -621,6 +1053,8 @@ class Builder extends Component
             'selectionTrail' => $this->selectedTrail(),
             'activeParentLabel' => $this->activeParentLabel(),
             'designDevice' => $this->designDevice,
+            'designTokens' => DesignTokens::normalize($this->pageSettings['design_tokens'] ?? []),
+            'layers' => app(\Elearnac\PageBuilder\Services\LayerNavigator::class)->tree($this->document),
         ]);
     }
 }

@@ -47,6 +47,10 @@
         .pb-block:hover { border-color: rgba(24,183,165,.35); }
         .pb-block-selected { border-color: #18b7a5 !important; box-shadow: 0 0 0 2px rgba(24,183,165,.18); }
         .pb-block-hidden { opacity: .42; }
+        [data-page-builder-preview] [contenteditable="true"] { outline: 1px dashed transparent; outline-offset: 3px; border-radius: 3px; cursor: text; transition: outline-color .15s ease, background-color .15s ease; }
+        [data-page-builder-preview] [contenteditable="true"]:hover { outline-color: rgba(24,183,165,.55); background: rgba(24,183,165,.05); }
+        [data-page-builder-preview] [contenteditable="true"]:focus { outline: 2px solid #18b7a5; background: rgba(24,183,165,.08); }
+        .pb-layer-drop-active { height: 20px !important; border-color: #18b7a5 !important; background: rgba(24,183,165,.18) !important; }
         .pb-block-badge { position: absolute; inset-block-start: -10px; inset-inline-start: 8px; z-index: 30; display: none; align-items: center; gap: .3rem; border-radius: 4px; background: #18b7a5; padding: 2px 6px; color: #fff; font-size: 9px; font-weight: 800; pointer-events: none; }
         .pb-block-tools { position: absolute; inset-block-start: -13px; inset-inline-end: 8px; z-index: 31; display: none; gap: 2px; border: 1px solid #e2e8f0; border-radius: 6px; background: #fff; padding: 2px; box-shadow: 0 4px 12px rgba(15,23,42,.12); }
         .pb-block:hover > .pb-block-badge, .pb-block-selected > .pb-block-badge,
@@ -96,6 +100,72 @@
         }
     </script>
     @livewireScripts
+    <script data-page-builder-shortcuts>
+        (() => {
+            if (window.__pageBuilderShortcuts) return;
+            window.__pageBuilderShortcuts = true;
+
+            const component = () => {
+                const root = document.querySelector('[data-page-builder-builder][wire\\:id]');
+                return root && window.Livewire ? window.Livewire.find(root.getAttribute('wire:id')) : null;
+            };
+            const selectedPath = () => document.querySelector('.pb-block-selected[data-pb-path]')?.dataset.pbPath ?? null;
+            const isEditing = (target) => !! target?.closest?.('input, textarea, select, [contenteditable="true"]');
+            const emit = (name, detail) => window.dispatchEvent(new CustomEvent(name, { detail }));
+
+            document.addEventListener('keydown', (event) => {
+                if (! document.querySelector('[data-page-builder-builder]')) return;
+                const wire = component();
+                if (! wire) return;
+
+                const key = event.key.toLowerCase();
+                const modifier = event.ctrlKey || event.metaKey;
+
+                if (modifier && key === 's') {
+                    event.preventDefault();
+                    wire.call('save');
+                    return;
+                }
+                if (modifier && key === 'k') {
+                    event.preventDefault();
+                    emit('pb-open-add', {});
+                    setTimeout(() => document.getElementById('pb-element-search')?.focus(), 150);
+                    return;
+                }
+                if (modifier && key === 'z') {
+                    event.preventDefault();
+                    wire.call(event.shiftKey ? 'redo' : 'undo');
+                    return;
+                }
+                if (modifier && key === 'y') {
+                    event.preventDefault();
+                    wire.call('redo');
+                    return;
+                }
+                if (key === 'escape') {
+                    wire.call('deselect');
+                    return;
+                }
+                if (isEditing(event.target)) return;
+
+                const path = selectedPath();
+                if (modifier && key === 'd' && path) {
+                    event.preventDefault();
+                    emit('pb-duplicate', { path });
+                    return;
+                }
+                if ((key === 'delete' || key === 'backspace') && path) {
+                    event.preventDefault();
+                    emit('pb-remove', { path });
+                    return;
+                }
+                if (key === 'arrowdown' || key === 'arrowup') {
+                    event.preventDefault();
+                    wire.call('selectRelative', key === 'arrowdown' ? 1 : -1);
+                }
+            });
+        })();
+    </script>
     @stack('scripts')
 </body>
 </html>

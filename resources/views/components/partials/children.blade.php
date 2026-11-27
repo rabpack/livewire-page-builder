@@ -22,7 +22,7 @@
 @endif
 
 @foreach ($children as $index => $child)
-    @if (is_array($child) && isset($child['type']))
+    @if (is_array($child) && isset($child['type']) && app(\Elearnac\PageBuilder\ComponentRegistry::class)->get((string) $child['type']) !== null)
         @if ($editable)
             @include('page-builder::builder.partials.block-frame', [
                 'block' => $child,

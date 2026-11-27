@@ -1,6 +1,3 @@
-@php
-    $images = (array) data_get($document, $selected.'.settings.'.$key, []);
-@endphp
 <div class="space-y-2" @click.capture="$wire.setFileKey('{{ $key }}')">
     @forelse ($images as $imageIndex => $imageId)
         <div class="flex items-center gap-2 rounded-lg border border-slate-200 bg-white p-1.5 dark:border-slate-700 dark:bg-slate-800">

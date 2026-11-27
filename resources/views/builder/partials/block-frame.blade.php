@@ -1,13 +1,22 @@
 @php
     $definition = $components[$block['type']] ?? [];
-    $label = $definition['label'] ?? $block['type'];
+    $label = trim((string) ($block['label'] ?? '')) ?: ($definition['label'] ?? $block['type']);
     $icon = $definition['icon'] ?? 'far fa-cube';
     $isSelected = $selected === $path;
-    $visible = data_get($block, 'devices.'.$device, true);
+    $visible = ! ($block['hidden'] ?? false) && data_get($block, 'devices.'.$device, true);
     $gridZone = $gridZone ?? false;
     $gridStyle = $gridZone ? app(\Elearnac\PageBuilder\Services\ResponsiveSettings::class)->childVariables($block['settings']) : '';
+    $inlineRevision = md5(json_encode([
+        data_get($block, 'settings.title'), data_get($block, 'settings.subtitle'),
+        data_get($block, 'settings.body'), data_get($block, 'settings.label'),
+    ]));
+    $styleSignature = md5(json_encode((array) data_get($block, 'settings.styles', [])));
 @endphp
-<div class="pb-block group {{ $gridZone ? 'pb-grid-child' : '' }} {{ $isSelected ? 'pb-block-selected' : '' }} {{ $visible ? '' : 'pb-block-hidden' }}"
+<div class="pb-block group {{ $gridZone ? 'pb-grid-child' : '' }} {{ $visible ? '' : 'pb-block-hidden' }}"
+     x-data="{ selected: {{ $isSelected ? 'true' : 'false' }} }"
+     :class="selected && 'pb-block-selected'"
+     @pb-select.window="selected = $event.detail.path === '{{ $path }}'"
+     @pb-selected.window="selected = $event.detail.path === '{{ $path }}'"
      data-pb-path="{{ $path }}"
      style="{{ $gridStyle }}"
      draggable="true"
@@ -30,5 +39,5 @@
         'selectedPath' => $selected,
         'device' => $device,
         'previewVersion' => $previewVersion,
-    ]), key('pb-'.$path.'-'.$block['type'].'-'.$previewVersion))
+    ]), key('pb-'.$path.'-'.$block['type'].'-'.$previewVersion.'-'.$inlineRevision.'-'.$styleSignature))
 </div>

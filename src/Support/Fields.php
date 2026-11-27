@@ -49,6 +49,15 @@ final class Fields
         return ['type' => 'files', 'label' => $label, 'default' => $default, 'section' => $section];
     }
 
+    /**
+     * The Tailwind declaration list — rendered by styles-field.blade.php and
+     * compiled by TailwindCatalog.
+     */
+    public static function styles(string $label = 'تنظیمات ظاهری', string $section = 'style'): array
+    {
+        return ['type' => 'styles', 'label' => $label, 'default' => [], 'section' => $section];
+    }
+
     public static function model(string $label = 'دسته بندی', mixed $default = '', string $section = 'content'): array
     {
         return ['type' => 'model', 'label' => $label, 'default' => $default, 'section' => $section];
@@ -112,6 +121,7 @@ final class Fields
         return [
             'radius' => self::number('گردی گوشهها', $radius),
             'border_color' => self::color('رنگ کادر', '#e2e8f0'),
+            'border_color_dark' => self::color('رنگ کادر در حالت تاریک', '#334155'),
             'border_width' => self::number('ضخامت کادر', 1),
             'shadow' => self::switch('سایه', false, 'style'),
         ];

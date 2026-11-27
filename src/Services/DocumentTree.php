@@ -73,6 +73,17 @@ final class DocumentTree
         data_set($document, $path, $value);
     }
 
+    public function unsetValue(array &$document, string $path): void
+    {
+        $segments = explode('.', $path);
+        $key = array_pop($segments);
+        $parent = data_get($document, implode('.', $segments));
+        if (is_array($parent)) {
+            unset($parent[$key]);
+            data_set($document, implode('.', $segments), $parent);
+        }
+    }
+
     public function insert(array &$document, string $parent, int $index, array $block): string
     {
         $items = $this->list($document, $parent);
@@ -126,11 +137,30 @@ final class DocumentTree
             return null;
         }
 
-        if ($sourceParent === $targetParent && $sourceIndex < $index) {
+        $targetParent = $this->pathAfterRemoval($targetParent, $sourceParent, $sourceIndex);
+        if ($targetParent === $sourceParent && $sourceIndex < $index) {
             $index--;
         }
 
         return $this->insert($document, $targetParent, $index, $removed['block']);
+    }
+
+    private function pathAfterRemoval(string $path, string $removedParent, int $removedIndex): string
+    {
+        if ($path === '') {
+            return '';
+        }
+
+        $resolved = [];
+        foreach (explode('.children.', $path) as $segment) {
+            $parent = implode('.children.', $resolved);
+            if ($parent === $removedParent && (int) $segment > $removedIndex) {
+                $segment = (string) ((int) $segment - 1);
+            }
+            $resolved[] = $segment;
+        }
+
+        return implode('.children.', $resolved);
     }
 
     public function swap(array &$document, string $path, int $direction): ?string

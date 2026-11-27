@@ -2,11 +2,22 @@
 
 namespace Elearnac\PageBuilder;
 
+use Elearnac\PageBuilder\Support\Fields;
+
 final class ComponentRegistry
 {
     public function all(): array
     {
-        return config('page-builder.components', []);
+        $components = config('page-builder.components', []);
+
+        // Every element — current or future — ships the shared visual Tailwind
+        // styles field. Reusable, nothing to configure per element.
+        foreach ($components as $type => $component) {
+            $components[$type]['fields'] ??= [];
+            $components[$type]['fields']['styles'] ??= Fields::styles();
+        }
+
+        return $components;
     }
 
     public function get(string $type): ?array

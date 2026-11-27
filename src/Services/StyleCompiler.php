@@ -12,6 +12,7 @@ final class StyleCompiler
         'accent' => '--pb-accent',
         'accent_dark' => '--pb-accent-dark',
         'border_color' => '--pb-border',
+        'border_color_dark' => '--pb-border-dark',
     ];
 
     private const LENGTH_PROPERTIES = [
@@ -51,6 +52,13 @@ final class StyleCompiler
             }
         }
 
+        foreach (['width' => 'width', 'height' => 'height'] as $key => $property) {
+            $mode = (string) ($settings[$key.'_mode'] ?? 'auto');
+            $declarations[] = '--pb-'.$property.':'.($mode === 'custom' && is_numeric($settings[$key] ?? null)
+                ? $this->length((float) $settings[$key], $property)
+                : 'auto');
+        }
+
         if (isset($settings['weight'])) {
             $declarations[] = '--pb-weight:'.$this->integer((string) $settings['weight'], 100, 950);
         }
@@ -65,6 +73,11 @@ final class StyleCompiler
     {
         $settings = $this->responsive->resolve($settings, $device);
         $declarations = ['--pb-font:'.$this->quoteFont($this->fonts->stack($settings['font'] ?? null))];
+
+        $tokens = \Elearnac\PageBuilder\Support\DesignTokens::cssVariables($settings['design_tokens'] ?? []);
+        if ($tokens !== '') {
+            $declarations[] = $tokens;
+        }
 
         foreach ([
             'background' => '--pb-bg',
@@ -103,6 +116,21 @@ final class StyleCompiler
 
         foreach ($queries as $device => $query) {
             $css .= $query.'{.pb-page{'.$this->important($this->pageVariables($settings, $device)).'}}';
+        }
+
+        foreach (['header', 'footer'] as $part) {
+            if (empty($settings[$part])) {
+                $css .= '.pb-page-'.$part.'{display:none!important}';
+            }
+
+            foreach ($queries as $device => $query) {
+                $override = $settings['responsive'][$device][$part] ?? null;
+                if ($override === false) {
+                    $css .= $query.'{.pb-page-'.$part.'{display:none!important}}';
+                } elseif ($override === true) {
+                    $css .= $query.'{.pb-page-'.$part.'{display:block!important}}';
+                }
+            }
         }
 
         return $css;

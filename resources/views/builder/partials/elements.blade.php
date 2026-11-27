@@ -14,7 +14,7 @@
 
     <div class="relative">
         <i class="far fa-search absolute inset-y-0 start-3 my-auto text-xs text-slate-400"></i>
-        <input type="search" x-model="toolSearch" placeholder="جستجوی المان..."
+        <input type="search" id="pb-element-search" x-model="toolSearch" placeholder="جستجوی المان..."
                class="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 ps-9 pe-3 text-xs outline-none focus:border-brand-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
     </div>
     <p class="mt-1.5 text-[10px] text-slate-400">برای افزودن، روی المان کلیک کنید یا آن را داخل ناحیه مورد نظر بکشید.</p>
@@ -32,7 +32,7 @@
                 <button type="button" draggable="true"
                         title="اضافه کردن {{ $component['label'] }}"
                         wire:click="addBlock('{{ $type }}')"
-                        @click="panelTab='settings'"
+                        @click="panelTab='settings'; panelOpen=false"
                         x-on:dragstart="$event.dataTransfer.setData('text/plain', '{{ $type }}'); $event.dataTransfer.effectAllowed='copy'"
                         x-show="'{{ $component['label'] }}'.includes(toolSearch) || '{{ $type }}'.includes(toolSearch)"
                         class="flex cursor-grab flex-col items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-2.5 text-center transition-colors hover:border-brand-400 hover:bg-brand-50 active:cursor-grabbing dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-brand-500/10">

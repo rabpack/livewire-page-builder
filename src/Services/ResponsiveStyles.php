@@ -33,6 +33,43 @@ final class ResponsiveStyles
             }
         }
 
+        return $css.$this->visibilityCss($document);
+    }
+
+    private function visibilityCss(array $document, string $prefix = ''): string
+    {
+        $css = '';
+
+        foreach ($document as $index => $block) {
+            if (! is_array($block) || ! isset($block['type'])) {
+                continue;
+            }
+
+            $path = $prefix === '' ? (string) $index : $prefix.'.'.$index;
+            $selector = '[data-pb-path="'.$this->escape($path).'"]';
+
+            if (($block['hidden'] ?? false) === true) {
+                $css .= $selector.'{display:none!important}';
+            }
+
+            $devices = (array) ($block['devices'] ?? []);
+
+            foreach ($devices as $device => $enabled) {
+                if ($enabled !== false) {
+                    continue;
+                }
+                $rule = $selector.'{display:none!important}';
+                $css .= match ($device) {
+                    'wide' => '@media(min-width:1600px){'.$rule.'}',
+                    'tablet' => '@media(max-width:1024px){'.$rule.'}',
+                    'mobile' => '@media(max-width:640px){'.$rule.'}',
+                    default => $rule,
+                };
+            }
+
+            $css .= $this->visibilityCss((array) ($block['children'] ?? []), $path.'.children');
+        }
+
         return $css;
     }
 

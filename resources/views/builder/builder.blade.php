@@ -1,17 +1,26 @@
 <div class="flex h-screen w-full flex-col overflow-hidden bg-slate-100 text-slate-800 dark:bg-slate-950 dark:text-slate-100 sm:flex-row"
+     data-page-builder-builder
      dir="rtl"
-     x-data="{ panelTab: 'add', settingsTab: 'content', toolSearch: '' }"
-     @pb-drop.window="$wire.call('dropBlock', $event.detail.type, $event.detail.index, $event.detail.parent); panelTab='settings'"
-     @pb-select.window="$wire.call('selectBlock', $event.detail.path); panelTab='settings'; settingsTab='content'"
+     x-data="{ panelTab: 'add', settingsTab: 'content', toolSearch: '', panelOpen: false }"
+     @pb-drop.window="$wire.call('dropBlock', $event.detail.type, $event.detail.index, $event.detail.parent); panelTab='settings'; panelOpen=false"
+     @pb-select.window="$wire.call('selectBlock', $event.detail.path); panelTab='settings'; settingsTab='content'; panelOpen=window.innerWidth < 640"
      @pb-move.window="$wire.call('moveBlock', $event.detail.path, $event.detail.direction)"
      @pb-duplicate.window="$wire.call('duplicateBlock', $event.detail.path)"
      @pb-remove.window="$wire.call('removeBlock', $event.detail.path)"
-     @pb-open-add.window="panelTab='add'">
+     @pb-inline.window="$wire.call('updateInlineValue', $event.detail.path, $event.detail.key, $event.detail.value)"
+     @pb-layer-drop.window="$wire.call('moveLayer', $event.detail.from, $event.detail.to, $event.detail.place)"
+     @pb-open-add.window="panelTab='add'; panelOpen=true">
+
+    <div class="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-sm sm:hidden" x-show="panelOpen" x-cloak @click="panelOpen=false" aria-hidden="true"></div>
 
     {{-- Right sidebar --}}
-    <aside class="flex h-[46vh] min-h-[280px] w-full max-w-full shrink-0 grow-0 flex-col border-b border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900 sm:h-full sm:w-[336px] sm:min-w-[336px] sm:max-w-[336px] sm:border-e sm:border-b-0">
+    <aside class="fixed inset-y-0 right-0 z-50 flex h-full w-[min(94vw,400px)] shrink-0 grow-0 flex-col border-e border-slate-200 bg-white shadow-2xl transition-transform duration-200 dark:border-slate-800 dark:bg-slate-900 sm:static sm:z-auto sm:h-full sm:w-[400px] sm:min-w-[400px] sm:max-w-[400px] sm:translate-x-0 sm:shadow-none"
+           :class="panelOpen ? 'translate-x-0' : 'translate-x-full'" x-cloak>
 
         <div class="flex items-center gap-1 border-b border-slate-200 p-2 dark:border-slate-800">
+            <button type="button" @click="panelOpen=false" class="grid size-9 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 sm:hidden" aria-label="بستن پنل المانها">
+                <i class="far fa-times"></i>
+            </button>
             <button type="button" @click="panelTab='add'" :class="panelTab==='add' ? 'bg-brand-500 text-white' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'"
                     class="flex-1 rounded-lg px-3 py-2 text-xs font-extrabold transition-colors">
                 <i class="far fa-plus me-1"></i>المانها
@@ -20,9 +29,17 @@
                     class="flex-1 rounded-lg px-3 py-2 text-xs font-extrabold transition-colors">
                 <i class="far fa-sliders-h me-1"></i>تنظیمات
             </button>
+            <button type="button" @click="panelTab='layers'" :class="panelTab==='layers' ? 'bg-brand-500 text-white' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'"
+                    class="flex-1 rounded-lg px-3 py-2 text-xs font-extrabold transition-colors" title="لایهها و ساختار صفحه">
+                <i class="far fa-sitemap me-1"></i>لایهها
+            </button>
             <button type="button" @click="panelTab='page'" :class="panelTab==='page' ? 'bg-brand-500 text-white' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'"
                     class="flex-1 rounded-lg px-3 py-2 text-xs font-extrabold transition-colors">
                 <i class="far fa-file me-1"></i>صفحه
+            </button>
+            <button type="button" @click="panelTab='history'" :class="panelTab==='history' ? 'bg-brand-500 text-white' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'"
+                    class="flex-1 rounded-lg px-3 py-2 text-xs font-extrabold transition-colors" title="تاریخچه و نسخهها">
+                <i class="far fa-history me-1"></i>تاریخچه
             </button>
             <button type="button" @click="toggleTheme()" class="grid size-9 place-items-center rounded-lg border border-slate-200 text-slate-500 hover:border-brand-400 dark:border-slate-700" aria-label="تغییر پوسته">
                 <i class="far fa-moon text-xs" x-show="!darkMode"></i>
@@ -32,6 +49,10 @@
 
         <div class="min-h-0 flex-1 overflow-y-auto" x-show="panelTab==='add'">
             @include('page-builder::builder.partials.elements')
+        </div>
+
+        <div class="min-h-0 flex-1 overflow-y-auto p-3" x-show="panelTab==='layers'">
+            @include('page-builder::builder.partials.layers')
         </div>
 
         <div class="min-h-0 flex-1 overflow-y-auto p-3" x-show="panelTab==='settings'">
@@ -50,12 +71,19 @@
         <div class="min-h-0 flex-1 overflow-y-auto p-3" x-show="panelTab==='page'">
             @include('page-builder::builder.partials.page-settings')
         </div>
+
+        <div class="min-h-0 flex-1 overflow-y-auto p-3" x-show="panelTab==='history'">
+            @include('page-builder::builder.partials.history')
+        </div>
     </aside>
 
     {{-- Preview --}}
     <div class="flex min-w-0 flex-1 flex-col">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
             <div class="flex flex-wrap items-center gap-2">
+                <button type="button" @click="panelOpen = true" class="grid size-9 place-items-center rounded-lg border border-brand-500 bg-brand-500 text-xs text-white sm:hidden" aria-label="باز کردن پنل المانها" title="المانها">
+                    <i class="far fa-bars"></i>
+                </button>
                 <button type="button" wire:click="back" class="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:border-brand-400 dark:border-slate-700 dark:text-slate-300">
                     <i class="far fa-arrow-right"></i><span class="hidden sm:inline">بازگشت</span>
                 </button>
