@@ -13,8 +13,15 @@ namespace Elearnac\PageBuilder\Support;
  */
 final class TailwindTables
 {
-    /** Minimum viewport width of each responsive prefix, in pixels. */
-    public const BREAKPOINTS = ['sm' => 640, 'md' => 768, 'lg' => 1024, 'xl' => 1280, '2xl' => 1536];
+    /** Minimum viewport width of each responsive prefix, in pixels. A negative
+     *  value means a max-width query (mobile-first “smaller than” scopes). */
+    public const BREAKPOINTS = ['max-sm' => -640, 'sm' => 640, 'md' => 768, 'lg' => 1024, 'xl' => 1280, '2xl' => 1536];
+
+    /** Builder device => Tailwind breakpoint that stores its values.
+     *  Mobile-first: mobile is the base declaration, tablet/desktop/wide are
+     *  min-width variants that inherit upward — the same mental model as
+     *  Elementor's responsive controls, expressed in Tailwind vocabulary. */
+    public const DEVICE_BREAKPOINTS = ['mobile' => 'max-sm', 'tablet' => 'md', 'desktop' => 'xl', 'wide' => '2xl'];
 
     /** Every measurement unit an arbitrary Tailwind value may carry. */
     public const UNITS = ['px', 'rem', 'em', '%', 'vw', 'vh', 'vmin', 'vmax', 'ch', 'ex', 'fr', 'cm', 'mm', 'in', 'pt', 'pc', 'deg', 's', 'ms'];

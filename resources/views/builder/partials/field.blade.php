@@ -81,7 +81,7 @@
             @break
 
         @case('styles')
-            @include('page-builder::builder.partials.styles-field', ['settingsPath' => $fieldPath])
+            @include('page-builder::builder.partials.styles-panel', ['settingsPath' => $fieldPath])
             @break
 
         @default

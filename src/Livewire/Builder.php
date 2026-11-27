@@ -19,6 +19,7 @@ use Elearnac\PageBuilder\Services\FieldPresentation;
 use Elearnac\PageBuilder\Services\FontRegistry;
 use Elearnac\PageBuilder\Services\RevisionService;
 use Elearnac\PageBuilder\Support\DesignTokens;
+use Elearnac\PageBuilder\Support\TailwindCatalog;
 
 #[Layout('page-builder::layouts.builder')]
 class Builder extends Component
@@ -894,6 +895,79 @@ class Builder extends Component
         $styles[] = ['property' => 'width', 'breakpoint' => '', 'dark' => false, 'value' => '', 'unit' => ''];
         $this->tree()->setValue($this->document, $path.'.settings.styles', array_values($styles));
         $this->persistPage();
+    }
+
+    /** Builder device => breakpoint the declaration stores its value under. */
+    private const DEVICE_BREAKPOINTS = ['mobile' => 'max-sm', 'tablet' => 'md', 'desktop' => 'xl', 'wide' => '2xl'];
+
+    /**
+     * One named control in the styles panel: find-or-create the declaration
+     * for (property, device, dark) and write the value. No index arithmetic in
+     * the UI — the panel always targets a property, never a row.
+     */
+    public function setStyleValue(string $path, string $property, string $device, string $mode, string $value, string $unit = ''): void
+    {
+        $definition = app(TailwindCatalog::class)->property($property);
+        if ($definition === null || ! $this->tree()->get($this->document, $path)) {
+            return;
+        }
+
+        $breakpoint = self::DEVICE_BREAKPOINTS[$device] ?? '';
+        $dark = $mode === 'dark';
+        $value = trim($value);
+
+        $styles = (array) $this->tree()->value($this->document, $path.'.settings.styles', []);
+
+        if ($value === '') {
+            // An emptied control removes the declaration — like Elementor's reset.
+            $styles = array_values(array_filter($styles, fn (array $item): bool => ! (
+                ($item['property'] ?? '') === $property && ($item['breakpoint'] ?? '') === $breakpoint && (bool) ($item['dark'] ?? false) === $dark
+            ), ARRAY_FILTER_USE_BOTH));
+            $this->tree()->setValue($this->document, $path.'.settings.styles', $styles);
+            $this->persistPage();
+            return;
+        }
+
+        $index = $this->findStyleIndex($styles, $property, $breakpoint, $dark);
+        if ($index === null) {
+            $styles[] = ['property' => $property, 'breakpoint' => $breakpoint, 'dark' => $dark, 'value' => '', 'unit' => ''];
+            $index = count($styles) - 1;
+        }
+
+        $styles[$index]['value'] = $definition['kind'] === 'scale' && $unit !== '' ? (string) (float) $value : $value;
+        $styles[$index]['unit'] = $unit;
+        $this->tree()->setValue($this->document, $path.'.settings.styles', array_values($styles));
+        $this->persistPage();
+    }
+
+    /** Remove every declaration (light + dark) of one property for a device. */
+    public function clearStyleValue(string $path, string $property, string $device): void
+    {
+        if (! $this->tree()->get($this->document, $path)) {
+            return;
+        }
+
+        $breakpoint = self::DEVICE_BREAKPOINTS[$device] ?? '';
+        $styles = (array) $this->tree()->value($this->document, $path.'.settings.styles', []);
+        $styles = array_values(array_filter($styles, fn (array $item): bool => ! (
+            ($item['property'] ?? '') === $property && ($item['breakpoint'] ?? '') === $breakpoint
+        ), ARRAY_FILTER_USE_BOTH));
+        $this->tree()->setValue($this->document, $path.'.settings.styles', $styles);
+        $this->persistPage();
+    }
+
+    /** @return int|null */
+    private function findStyleIndex(array $styles, string $property, string $breakpoint, bool $dark): ?int
+    {
+        foreach ($styles as $index => $item) {
+            if (($item['property'] ?? '') === $property
+                && ($item['breakpoint'] ?? '') === $breakpoint
+                && (bool) ($item['dark'] ?? false) === $dark) {
+                return (int) $index;
+            }
+        }
+
+        return null;
     }
 
     public function removeStyleItem(string $path, int $index): void

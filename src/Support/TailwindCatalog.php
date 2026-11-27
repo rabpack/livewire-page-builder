@@ -377,7 +377,10 @@ final class TailwindCatalog
         $selector = $built['dark'] ? '.dark '.$selector : $selector;
 
         if ($built['media'] !== null) {
-            return '@media(min-width:'.$built['media'].'px){'.$selector.'{'.$built['css'].'}}';
+            // Negative breakpoint widths are “smaller than” scopes (mobile).
+            return $built['media'] < 0
+                ? '@media(max-width:'.(-$built['media']).'px){'.$selector.'{'.$built['css'].'}}'
+                : '@media(min-width:'.$built['media'].'px){'.$selector.'{'.$built['css'].'}}';
         }
 
         return $selector.'{'.$built['css'].'}';

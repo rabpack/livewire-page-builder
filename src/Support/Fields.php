@@ -50,7 +50,7 @@ final class Fields
     }
 
     /**
-     * The Tailwind declaration list — rendered by styles-field.blade.php and
+     * The Tailwind declaration list — rendered by styles-panel.blade.php and
      * compiled by TailwindCatalog.
      */
     public static function styles(string $label = 'تنظیمات ظاهری', string $section = 'style'): array
