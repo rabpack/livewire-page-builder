@@ -57,6 +57,51 @@ final class StructuralClasses
         } else {
             // A column may also span several grid rows (Tailwind row-span-*).
             $declarations = array_merge($declarations, self::axis($type, 'row_span', 'grid_row_span', $settings, 1));
+            // …and split its own children into N side-by-side drop slots.
+            $declarations = array_merge($declarations, self::slots($settings));
+        }
+
+        return $declarations;
+    }
+
+    /**
+     * A column can act as a multi-slot drop area: `slots` turns its children
+     * into side-by-side grid items (grid + grid-cols-N per device). A slot
+     * count of 1 is the default block flow and emits nothing.
+     */
+    private static function slots(array $settings): array
+    {
+        $overrides = is_array($settings['responsive'] ?? null) ? $settings['responsive'] : [];
+        $read = fn (string $device): ?int => self::digit($overrides[$device]['slots'] ?? '');
+        $desktop = $read('desktop') ?? self::digit($settings['slots'] ?? '');
+
+        $values = [];
+        foreach (array_keys(self::DEVICE_BREAKPOINTS) as $device) {
+            $value = $read($device) ?? ($device === 'desktop' ? $desktop : null);
+            if ($value === null && in_array($device, self::INHERIT_DESKTOP['column'], true)) {
+                $value = $desktop;
+            }
+            $values[$device] = $value ?? 1;
+        }
+
+        $declarations = [];
+        $previous = null;
+        $gridEmitted = false;
+        foreach (self::DEVICE_BREAKPOINTS as $device => $breakpoint) {
+            $value = $values[$device];
+
+            // A base of 1 is plain block flow; identical neighbours emit nothing.
+            if (($previous === null && $value === 1) || $value === $previous) {
+                $previous = $value;
+                continue;
+            }
+
+            $declarations[] = ['property' => 'grid_columns', 'breakpoint' => $breakpoint, 'dark' => false, 'value' => (string) $value, 'unit' => ''];
+            if (! $gridEmitted && $value > 1) {
+                $declarations[] = ['property' => 'display', 'breakpoint' => $breakpoint, 'dark' => false, 'value' => 'grid', 'unit' => ''];
+                $gridEmitted = true;
+            }
+            $previous = $value;
         }
 
         return $declarations;
@@ -75,7 +120,7 @@ final class StructuralClasses
 
         $values = [];
         foreach (array_keys(self::DEVICE_BREAKPOINTS) as $device) {
-            $value = $read($device) ?? ($device === 'desktop' ? $desktop : null);
+            $value = $read($device) ?? (($device === 'desktop' || $device === 'wide') ? $desktop : null);
             if ($value === null && in_array($device, self::INHERIT_DESKTOP[$type], true)) {
                 $value = $desktop;
             }

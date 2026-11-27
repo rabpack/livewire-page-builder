@@ -14,8 +14,12 @@
     // Structural widgets (row/column) carry their grid classes on the frame:
     // the frame is the actual grid item of the parent row.
     $structural = \Elearnac\PageBuilder\Support\StructuralClasses::itemClasses((string) $block['type'], (array) ($block['settings'] ?? []));
+    // Grid parents (rows, slotted columns) hang their insert strips on the
+    // frame edges instead of laying out drop zones as extra grid cells.
+    $edgeAfter = $parentIsGrid ?? false ? $index + 1 : null;
+    $edgeBefore = $parentIsGrid ?? false ? $edgeBeforeIndex ?? null : null;
 @endphp
-<div class="pb-block group {{ $gridZone ? 'pb-grid-child' : '' }} {{ $visible ? '' : 'pb-block-hidden' }} {{ $structural }}"
+<div class="pb-block group pb-grid-frame {{ $gridZone ? 'pb-grid-child' : '' }} {{ $visible ? '' : 'pb-block-hidden' }} {{ $structural }}"
      x-data="{ selected: {{ $isSelected ? 'true' : 'false' }} }"
      :class="selected && 'pb-block-selected'"
      @pb-select.window="selected = $event.detail.path === '{{ $path }}'"
@@ -25,6 +29,12 @@
      draggable="true"
      ondragstart="event.stopPropagation();event.dataTransfer.setData('text/plain','move:{{ $path }}');event.dataTransfer.effectAllowed='move'"
      @click.stop="window.dispatchEvent(new CustomEvent('pb-select',{detail:{path:'{{ $path }}'}}))">
+    @if ($edgeBefore !== null)
+        @include('page-builder::builder.partials.drop-zone', ['parent' => $parent, 'index' => $edgeBefore, 'edge' => true, 'edgeStart' => true, 'compact' => false, 'gridZone' => false])
+    @endif
+    @if ($edgeAfter !== null)
+        @include('page-builder::builder.partials.drop-zone', ['parent' => $parent, 'index' => $edgeAfter, 'edge' => true, 'compact' => false, 'gridZone' => false])
+    @endif
     <div class="pb-block-badge">
         <i class="{{ $icon }}"></i><span>{{ $label }}</span>
     </div>

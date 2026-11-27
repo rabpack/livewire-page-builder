@@ -9,5 +9,6 @@
         'children' => $children,
         'path' => $path,
         'editable' => $editable,
+        'parentIsGrid' => true,
     ])
 </div>

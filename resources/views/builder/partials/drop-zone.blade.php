@@ -1,9 +1,11 @@
 @php
     $compact ??= false;
     $gridZone ??= false;
+    $edge ??= false;
+    $edgeStart ??= false;
     $hint ??= 'المان را اینجا رها کنید';
 @endphp
-<div class="pb-dropzone {{ $compact ? 'pb-dropzone-compact' : 'pb-dropzone-large' }} {{ $gridZone ? 'pb-dropzone-grid' : '' }}"
+<div class="pb-dropzone {{ $edge ? 'pb-dropzone-edge' : '' }} {{ $edgeStart ? 'pb-dropzone-edge-start' : '' }} @if (! $edge) {{ $compact ? 'pb-dropzone-compact' : 'pb-dropzone-large' }} {{ $gridZone ? 'pb-dropzone-grid' : '' }} @endif"
      data-dropzone
      data-path="{{ $parent }}"
      data-index="{{ $index }}"
@@ -12,7 +14,9 @@
      ondragleave="event.stopPropagation();event.currentTarget.classList.remove('pb-drop-active')"
      ondrop="event.preventDefault();event.stopPropagation();event.currentTarget.classList.remove('pb-drop-active');window.dispatchEvent(new CustomEvent('pb-drop',{detail:{type:event.dataTransfer.getData('text/plain'),index:{{ $index }},parent:'{{ $parent }}'}}))"
      @click="window.dispatchEvent(new CustomEvent('pb-open-add'))">
-    @if ($compact)
+    @if ($edge)
+        <i class="far fa-grip-lines-vertical text-[9px] text-brand-500 opacity-0 transition-opacity hover:opacity-100"></i>
+    @elseif ($compact)
         <span class="pb-dropzone-line"><i class="far fa-plus text-[9px]"></i>{{ $hint }}</span>
     @else
         <span class="pb-dropzone-icon"><i class="far fa-square-plus"></i></span>

@@ -41,4 +41,12 @@
 .pb-shadow{box-shadow:0 8px 24px -12px rgba(15,23,42,.3)}
 .bg-stripes{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.22) 0,rgba(255,255,255,.22) 6px,transparent 6px,transparent 12px)}
 [x-cloak]{display:none!important}
+/* Structural grids (rows, slotted columns): the inter-frame drop strips ride
+   on the block frame edges so they never occupy a grid cell. */
+.pb-grid-frame{position:relative}
+.pb-dropzone-edge{position:absolute;inset-block:0;inset-inline-end:-7px;width:14px;z-index:30;border:0;border-radius:0;background:transparent;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.pb-dropzone-edge-start{inset-inline-end:auto;inset-inline-start:-7px}
+.pb-dropzone-edge::before{content:'';width:3px;border-radius:2px;background:transparent;transition:background .15s ease,height .15s ease;height:100%}
+.pb-dropzone-edge:hover{background:rgba(24,183,165,.08)}
+.pb-dropzone-edge:hover::before{background:#18b7a5}
 </style>

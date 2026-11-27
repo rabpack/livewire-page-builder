@@ -594,6 +594,52 @@ class Builder extends Component
         $this->persistPage();
     }
 
+    /**
+     * Create ready-made columns inside a row: the current device's track count
+     * becomes N columns whose spans split the 12-track system evenly (rest to
+     * the first columns). Only an empty row (or one holding empty columns) is
+     * touched, so the action stays idempotent and never destroys content.
+     */
+    public function addReadyColumns(string $path): void
+    {
+        $row = $this->tree()->get($this->document, $path);
+        if (! is_array($row) || ($row['type'] ?? '') !== 'row') {
+            return;
+        }
+
+        $children = array_values((array) ($row['children'] ?? []));
+        foreach ($children as $child) {
+            $isFillerColumn = ($child['type'] ?? '') === 'column'
+                && count((array) ($child['children'] ?? [])) === 0
+                && count((array) ($child['settings']['styles'] ?? [])) === 0;
+            if (! $isFillerColumn) {
+                return;
+            }
+        }
+
+        $responsive = app(\Elearnac\PageBuilder\Services\ResponsiveSettings::class);
+        // The row's desktop track count decides how many equal columns to build;
+        // every column spans ONE track of its own row so the layout is exact.
+        $count = (int) $responsive->value((array) $row['settings'], 'columns', '12', 'desktop');
+        $count = max(1, min(12, $count));
+
+        $columns = [];
+        for ($i = 0; $i < $count; $i++) {
+            // One track on desktop; on the single-track mobile row a one-track
+            // span keeps the column full width and simply stacks.
+            $columns[] = $this->makeBlock('column', ['span' => '1', 'responsive' => ['mobile' => ['span' => '1'], 'tablet' => ['span' => '1']]]);
+        }
+
+        $this->pushHistory();
+        $this->tree()->setValue($this->document, $path.'.children', $columns);
+        // Stack the columns on phones unless the user already chose a track
+        // count there — one track + a full-width span reads as a simple stack.
+        if (($row['settings']['responsive']['mobile']['columns'] ?? null) === null) {
+            $this->tree()->setValue($this->document, $path.'.settings.responsive.mobile.columns', '1');
+        }
+        $this->persistPage();
+    }
+
     public function selectBlock(string $path): void
     {
         if (! $this->tree()->get($this->document, $path)) {

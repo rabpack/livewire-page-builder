@@ -13,18 +13,27 @@ for ($i = 1; $i <= 6; $i++) {
     $rowSpanOptions[(string) $i] = $i;
 }
 
+$rowColumnsField = Fields::select('تعداد ستون در این دستگاه', $columnOptions, '12', 'content');
+$rowColumnsField['ready_columns'] = true;
+
 $rowFields = Fields::merge(
     [
-        'columns' => Fields::select('تعداد ستون در این دستگاه', $columnOptions, '12', 'content'),
+        'columns' => $rowColumnsField,
     ],
     // Field key MUST be `styles`: TailwindCatalog reads $settings['styles'].
     ['styles' => Fields::styles()]
 );
 
+$slotOptions = [];
+for ($i = 1; $i <= 12; $i++) {
+    $slotOptions[(string) $i] = $i === 1 ? '۱ — عادی (پشته)' : $i.' جایگاه کنار هم';
+}
+
 $columnFields = Fields::merge(
     [
         'span' => Fields::select('گستره در این دستگاه', $columnOptions, '12', 'content'),
         'row_span' => Fields::select('گستره سطری (row-span)', $rowSpanOptions, '1', 'content'),
+        'slots' => Fields::select('تعداد جایگاه المان در این دستگاه', $slotOptions, '1', 'content'),
     ],
     ['styles' => Fields::styles()]
 );
@@ -38,6 +47,6 @@ return [
     'column' => ComponentBlueprint::make('ستون گرید', 'ساختار', 'far fa-columns', 'column', $columnFields, [
         'variant' => 'column',
         'children' => true,
-        'description' => 'ستون یک ردیف؛ گستره (۱ تا ۱۲) را جدا برای هر دستگاه تعیین کنید — مثلا دسکتاپ ۴ و موبایل ۱۲.',
+        'description' => 'ستون یک ردیف؛ گستره (۱ تا ۱۲) را جدا برای هر دستگاه تعیین کنید و با «تعداد جایگاه» چند المان را کنار هم داخلش بچینید.',
     ]),
 ];

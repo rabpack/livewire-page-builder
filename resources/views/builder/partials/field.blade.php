@@ -38,6 +38,12 @@
                 </select>
                 <i class="far fa-chevron-down pointer-events-none absolute inset-y-0 end-2 my-auto text-[10px] text-slate-400"></i>
             </div>
+            @if (! empty($field['ready_columns']))
+                <button type="button" wire:click="addReadyColumns('{{ $selected }}')"
+                        class="mt-1 w-full rounded-lg bg-brand-50 px-2 py-1.5 text-[11px] font-bold text-brand-700 transition-colors hover:bg-brand-100 dark:bg-brand-500/10 dark:text-brand-300 dark:hover:bg-brand-500/20">
+                    <i class="far fa-plus me-1"></i>ایجاد ستونهای آماده با همین تعداد
+                </button>
+            @endif
             @break
 
         @case('number')
