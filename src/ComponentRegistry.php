@@ -10,10 +10,11 @@ final class ComponentRegistry
     {
         $components = config('page-builder.components', []);
 
-        // Every element — current or future — ships the shared visual Tailwind
-        // styles field. Reusable, nothing to configure per element.
+        // Every element — current or future — ships the shared width and visual
+        // Tailwind style fields. Reusable, nothing to configure per element.
         foreach ($components as $type => $component) {
-            $components[$type]['fields'] ??= [];
+            $components[$type]['fields'] = ['width_mode' => Fields::widthMode()]
+                + ($components[$type]['fields'] ?? []);
             $components[$type]['fields']['styles'] ??= Fields::styles();
         }
 

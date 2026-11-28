@@ -42,6 +42,7 @@ class Builder extends Component
         'text_dark' => '#e2e8f0',
         'accent' => '#18b7a5',
         'radius' => 12,
+        'container_mode' => 'site',
         'container_width' => 1200,
         'site_header' => true,
         'site_footer' => true,
@@ -72,7 +73,14 @@ class Builder extends Component
         $documentColumn = config('page-builder.document_column', 'document');
         $this->document = $this->tree()->prune((array) ($page->{$documentColumn} ?? []));
         $this->syncAllGrids();
-        $this->pageSettings = array_merge($this->pageSettings, (array) data_get($page, 'settings', []));
+        $storedSettings = (array) data_get($page, 'settings', []);
+        $this->pageSettings = array_merge($this->pageSettings, $storedSettings);
+        if (! array_key_exists('container_mode', $storedSettings)) {
+            // Older documents only had container_width, so keep them custom.
+            $this->pageSettings['container_mode'] = is_numeric($storedSettings['container_width'] ?? null) ? 'custom' : 'site';
+        }
+        // Width mode is a page-level choice; device overrides are never kept.
+        $this->clearResponsivePageOverride('container_mode');
 
         $editRoute = (string) config('page-builder.edit_route', 'panel.page.edit');
         $this->editUrl = Route::has($editRoute) ? route($editRoute, $this->pageSlug) : null;
@@ -96,10 +104,15 @@ class Builder extends Component
 
     public function updatedPageSettings(mixed $value, ?string $key = null): void
     {
-        if (! in_array($key, ['site_header', 'site_footer'], true)) {
+        if (! in_array($key, ['site_header', 'site_footer', 'container_mode'], true)) {
             return;
         }
 
+        $this->clearResponsivePageOverride($key);
+    }
+
+    private function clearResponsivePageOverride(string $key): void
+    {
         foreach (array_keys((array) ($this->pageSettings['responsive'] ?? [])) as $device) {
             unset($this->pageSettings['responsive'][$device][$key]);
         }
@@ -474,7 +487,7 @@ class Builder extends Component
         }
 
         foreach (array_keys($this->pageSettings) as $key) {
-            if ($key === 'responsive') {
+            if (in_array($key, ['responsive', 'container_mode'], true)) {
                 continue;
             }
             $override = 'responsive.'.$device.'.'.$key;
@@ -1161,6 +1174,7 @@ class Builder extends Component
             'pageSettings.text_dark' => $color,
             'pageSettings.accent' => $color,
             'pageSettings.radius' => 'nullable|numeric|min:0|max:120',
+            'pageSettings.container_mode' => ['nullable', Rule::in(['site', 'custom'])],
             'pageSettings.container_width' => 'nullable|numeric|min:320|max:2560',
             'pageSettings.site_header' => 'nullable|boolean',
             'pageSettings.site_footer' => 'nullable|boolean',

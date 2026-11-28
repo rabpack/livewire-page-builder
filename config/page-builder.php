@@ -4,6 +4,9 @@ return [
     'framework' => env('PAGE_BUILDER_FRAMEWORK', 'tailwind'),
 
     'front_layout' => 'general::layouts.layout',
+    // The site's own content width. Page width mode "site" follows this value
+    // while the "custom" mode uses the per-device page setting instead.
+    'site_width' => 1200,
     'site_chrome' => [
         'header' => 'body > header',
         'footer' => 'body > footer',

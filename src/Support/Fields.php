@@ -34,6 +34,21 @@ final class Fields
         return ['type' => 'select', 'label' => $label, 'options' => $options, 'default' => $default, 'section' => $section];
     }
 
+    /**
+     * Shared top-level width choice for every element. It is intentionally not
+     * per-device: full width stays full width on every screen.
+     */
+    public static function widthMode(): array
+    {
+        $field = self::select('عرض المان', [
+            'container' => 'هم‌عرض صفحه',
+            'full' => 'تمام عرض صفحه',
+        ], 'container', 'style');
+        $field['base_only'] = true;
+
+        return $field;
+    }
+
     public static function color(string $label, mixed $default = '#0f172a', string $section = 'style'): array
     {
         return ['type' => 'color', 'label' => $label, 'default' => $default, 'section' => $section];

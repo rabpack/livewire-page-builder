@@ -69,6 +69,24 @@ final class StyleCompiler
         return implode(';', $declarations);
     }
 
+    /**
+     * Page width in pixels: the site width unless the page opts into custom.
+     */
+    public function pageWidth(array $settings): float
+    {
+        // Documents saved before the mode existed already used container_width;
+        // keep them custom instead of silently snapping them to the site width.
+        $legacyMode = is_numeric($settings['container_width'] ?? null) ? 'custom' : 'site';
+        $mode = (string) ($settings['container_mode'] ?? $legacyMode);
+        $width = $mode === 'custom' ? ($settings['container_width'] ?? null) : null;
+
+        if (! is_numeric($width)) {
+            $width = config('page-builder.site_width', 1200);
+        }
+
+        return max(1.0, (float) $width);
+    }
+
     public function pageVariables(array $settings, string $device = 'desktop'): string
     {
         $settings = $this->responsive->resolve($settings, $device);
@@ -95,9 +113,8 @@ final class StyleCompiler
             }
         }
 
-        if (isset($settings['container_width']) && is_numeric($settings['container_width'])) {
-            $declarations[] = '--pb-container:'.$this->length((float) $settings['container_width'], 'width');
-        }
+        $declarations[] = '--pb-container:'.$this->length($this->pageWidth($settings), 'width');
+
         if (isset($settings['radius']) && is_numeric($settings['radius'])) {
             $declarations[] = '--pb-radius:'.$this->length((float) $settings['radius'], 'radius');
         }
@@ -107,7 +124,14 @@ final class StyleCompiler
 
     public function pageResponsiveCss(array $settings): string
     {
-        $css = '.pb-page{'.$this->important($this->pageVariables($settings, 'desktop')).'}';
+        // Public pages escape the site layout's <main> width entirely. The page
+        // itself becomes viewport-wide and each top-level block is constrained
+        // to the selected page width, unless that block opts into full width.
+        $css = '.pb-page-public{max-width:none;width:100vw;margin-inline:calc(50% - 50vw)}'
+            .'.pb-page-public .pb-page-body{width:100%;max-width:none;margin:0;padding-inline:0}'
+            .'.pb-page-public .pb-page-body > .pb-block{width:min(calc(100% - 2rem),var(--pb-container,1200px));margin-inline:auto}'
+            .'.pb-page-public .pb-page-body > .pb-block.pb-block-full{width:100%;max-width:none;margin-inline:0}'
+            .'.pb-page{'.$this->important($this->pageVariables($settings, 'desktop')).'}';
         $queries = [
             'wide' => '@media(min-width:1600px)',
             'tablet' => '@media(max-width:1024px)',

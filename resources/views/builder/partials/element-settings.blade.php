@@ -9,6 +9,9 @@
         $section = $field['section'] ?? (in_array($field['type'] ?? '', ['color', 'number']) ? 'style' : 'content');
         $fieldGroups[$section][$fieldKey] = $field;
     }
+    if (str_contains((string) $selected, '.children.')) {
+        unset($fieldGroups['style']['width_mode']);
+    }
 @endphp
 
 <div class="mb-2 flex flex-wrap items-center gap-1 text-[10px] text-slate-400">

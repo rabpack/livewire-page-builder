@@ -4,17 +4,12 @@
     @include('page-builder::partials.fonts')
     @include('page-builder::partials.style')
     @include('page-builder::partials.page-style')
-    <div class="pb-page min-h-screen py-8" style="{{ app(\Elearnac\PageBuilder\Services\StyleCompiler::class)->pageVariables($settings) }}">
+    @include('page-builder::partials.block-style')
+    @php($registry = app(\Elearnac\PageBuilder\ComponentRegistry::class))
+    <div class="pb-page pb-page-public min-h-screen py-8" style="{{ app(\Elearnac\PageBuilder\Services\StyleCompiler::class)->pageVariables($settings) }}">
         <h1 class="sr-only">{{ $title }}</h1>
-        <div class="{{ app(\Elearnac\PageBuilder\ComponentRegistry::class)->classes('container') }} pb-page-body">
-            @foreach ($blocks as $block)
-                @livewire('page-builder.component.'.$block['type'], app(\Elearnac\PageBuilder\ComponentRegistry::class)->mountProps($block['type'], [
-                    'settings' => $block['settings'],
-                    'children' => $block['children'] ?? [],
-                    'editable' => false,
-                    'path' => (string) $loop->index,
-                ]), key('preview-'.$loop->index.'-'.$block['type']))
-            @endforeach
+        <div class="pb-page-body">
+            @include('page-builder::components.partials.render-blocks')
         </div>
     </div>
 @endsection

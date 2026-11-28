@@ -3,7 +3,7 @@
     $basePath = 'document.'.$selected.'.settings.'.$key;
     // Tailwind declarations carry their own breakpoint per row, so they are
     // never duplicated into the per-device override tree.
-    $fieldPath = ($designDevice === 'desktop' || ($field['type'] ?? '') === 'styles')
+    $fieldPath = ($designDevice === 'desktop' || ($field['type'] ?? '') === 'styles' || ($field['base_only'] ?? false))
         ? $basePath
         : 'document.'.$selected.'.settings.responsive.'.$designDevice.'.'.$key;
     $fieldValue = data_get($document, $fieldPath, data_get($document, $basePath, $field['default'] ?? null));

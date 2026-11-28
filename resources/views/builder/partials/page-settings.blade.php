@@ -1,6 +1,7 @@
 <div class="space-y-3">
     @include('page-builder::builder.partials.design-device')
     @php($pagePath = fn (string $key): string => ($designDevice ?? 'desktop') === 'desktop' ? 'pageSettings.'.$key : 'pageSettings.responsive.'.($designDevice ?? 'desktop').'.'.$key)
+    @php($siteWidth = (int) config('page-builder.site_width', 1200))
     <section class="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-800/60">
         <h3 class="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-slate-700 dark:text-slate-200">
             <i class="far fa-layout text-[10px] text-brand-500"></i>الگوهای آماده
@@ -76,20 +77,40 @@
                 </div>
             @endforeach
 
-            @foreach ([
-                ['container_width', 'عرض محتوا (پیکسل)', 'far fa-arrows-alt-h', 320, 2200],
-                ['radius', 'گردی پیشفرض (پیکسل)', 'far fa-square', 0, 48],
-            ] as $numberSetting)
+            <div>
+                <label class="mb-1 flex items-center gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                    <i class="far fa-arrows-alt-h text-[10px] text-brand-500"></i>عرض صفحه
+                </label>
+                <select wire:model.live="pageSettings.container_mode" class="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+                    <option value="site">عرض پیشفرض سایت ({{ number_format($siteWidth) }} پیکسل)</option>
+                    <option value="custom">عرض سفارشی (خودم تعیین می‌کنم)</option>
+                </select>
+                <p class="mt-1 text-[10px] leading-4 text-slate-400">همه المان‌ها به‌طور پیشفرض از این عرض استفاده می‌کنند؛ برای هر المان می‌توانید «تمام عرض» را انتخاب کنید.</p>
+            </div>
+
+            @if (($pageSettings['container_mode'] ?? 'site') === 'custom')
                 <div>
                     <label class="mb-1 flex items-center gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                        <i class="{{ $numberSetting[2] }} text-[10px] text-brand-500"></i>{{ $numberSetting[1] }}
+                        <i class="far fa-arrows-alt-h text-[10px] text-brand-500"></i>عرض سفارشی این دستگاه (پیکسل)
                     </label>
                     <div class="flex items-center gap-2">
-                        <input type="range" min="{{ $numberSetting[3] }}" max="{{ $numberSetting[4] }}" wire:model.live="{{ $pagePath($numberSetting[0]) }}" class="h-1.5 flex-1 accent-brand-500">
-                        <input type="number" min="{{ $numberSetting[3] }}" max="{{ $numberSetting[4] }}" wire:model.live="{{ $pagePath($numberSetting[0]) }}" class="h-8 w-20 rounded-lg border border-slate-200 bg-slate-50 px-1.5 text-center text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+                        <input type="range" min="320" max="2560" wire:model.live="{{ $pagePath('container_width') }}" class="h-1.5 flex-1 accent-brand-500">
+                        <input type="number" min="320" max="2560" wire:model.live="{{ $pagePath('container_width') }}" class="h-8 w-20 rounded-lg border border-slate-200 bg-slate-50 px-1.5 text-center text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
                     </div>
+                    <p class="mt-1 text-[10px] leading-4 text-slate-400">این عرض فقط برای «{{ $deviceLabels[$designDevice] ?? 'دسکتاپ' }}» ذخیره می‌شود؛ برای دستگاه‌های دیگر هم می‌توانید مقدار جدا بگذارید.</p>
                 </div>
-            @endforeach
+            @endif
+
+            @php($radiusSetting = ['radius', 'گردی پیشفرض (پیکسل)', 'far fa-square', 0, 48])
+            <div>
+                <label class="mb-1 flex items-center gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                    <i class="{{ $radiusSetting[2] }} text-[10px] text-brand-500"></i>{{ $radiusSetting[1] }}
+                </label>
+                <div class="flex items-center gap-2">
+                    <input type="range" min="{{ $radiusSetting[3] }}" max="{{ $radiusSetting[4] }}" wire:model.live="{{ $pagePath($radiusSetting[0]) }}" class="h-1.5 flex-1 accent-brand-500">
+                    <input type="number" min="{{ $radiusSetting[3] }}" max="{{ $radiusSetting[4] }}" wire:model.live="{{ $pagePath($radiusSetting[0]) }}" class="h-8 w-20 rounded-lg border border-slate-200 bg-slate-50 px-1.5 text-center text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+                </div>
+            </div>
 
             <p class="px-1 text-[10px] leading-4 text-slate-400">هدر و فوتر واقعی سایت در این صفحه نمایش داده شوند یا نه.</p>
             @foreach (['site_header' => ['نمایش هدر سایت', 'far fa-window-maximize'], 'site_footer' => ['نمایش فوتر سایت', 'far fa-window-minimize']] as $key => $toggle)
