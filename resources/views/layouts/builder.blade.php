@@ -90,15 +90,13 @@
                 'name' => config('page-builder.file_manager.name'),
                 'title' => 'انتخاب تصویر از مدارک سایت',
                 'fileTypes' => config('page-builder.file_manager.file_types'),
-                'multipleSelect' => true,
+                'multipleSelect' => false,
                 'streamUpload' => false,
-                'showTrigger' => false,
-                'showTitle' => false,
-                'isShowPreviewFiles' => false,
-                'sendFileAfterSelect' => false,
             ];
         @endphp
-        @livewire($fileManagerComponent, $fileManagerSettings)
+        <div class="pb-global-file-manager" style="height: 0; overflow: hidden">
+            @livewire($fileManagerComponent, $fileManagerSettings)
+        </div>
     @endif
     <x-toaster-hub/>
     <script src="{{ asset('assets/js/swiper-bundle.min.js') }}"></script>
@@ -117,6 +115,12 @@
         }
     </script>
     @livewireScripts
+    @php
+        $filepondScript = public_path('vendor/livewire-filepond/filepond.js');
+        $filepondVersion = is_file($filepondScript) ? filemtime($filepondScript) : 1;
+    @endphp
+    <link rel="stylesheet" href="{{ asset('vendor/livewire-filepond/filepond.css') }}?v={{ $filepondVersion }}">
+    <script type="module" src="{{ asset('vendor/livewire-filepond/filepond.js') }}?v={{ $filepondVersion }}" data-navigate-once defer data-navigate-track></script>
     <script data-page-builder-shortcuts>
         (() => {
             if (window.__pageBuilderShortcuts) return;
@@ -182,6 +186,16 @@
                 }
             });
         })();
+    </script>
+    <script data-page-builder-file-manager data-navigate-once>
+        window.addEventListener('pb-open-file-manager', function () {
+            const host = document.querySelector('.pb-global-file-manager');
+            const root = host ? host.querySelector('[wire\\:id]') : null;
+            if (! root || ! window.Livewire) {
+                return;
+            }
+            window.Livewire.find(root.getAttribute('wire:id')).openFileModal();
+        });
     </script>
     @stack('scripts')
 </body>

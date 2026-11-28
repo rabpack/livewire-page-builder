@@ -499,7 +499,7 @@ class Builder extends Component
     }
 
     #[On('pb-file')]
-    public function addFile(array $data): void
+    public function selectFile(array $data): void
     {
         $payload = $data['payload'] ?? $data;
         $id = $payload['id'] ?? null;
@@ -510,11 +510,7 @@ class Builder extends Component
 
         $id = (int) $id;
         $path = $this->filePath ?: $this->fileSettingPath($this->fileKey);
-        $images = (array) $this->tree()->value($this->document, $path, []);
-        if (! in_array($id, $images, true)) {
-            $images[] = $id;
-        }
-        $this->tree()->setValue($this->document, $path, array_values($images));
+        $this->tree()->setValue($this->document, $path, [$id]);
         $this->persistPage();
     }
 
