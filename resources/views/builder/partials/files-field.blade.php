@@ -13,12 +13,12 @@
     @endforelse
 
     @if (config('page-builder.file_manager.component'))
-        <div class="overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700">
-            <livewire:dynamic-component :is="config('page-builder.file_manager.component')"
-                :name="config('page-builder.file_manager.name')"
-                title="انتخاب تصویر از مدارک سایت"
-                :multipleSelect="true"
-                :fileTypes="['image/png','image/jpeg','image/webp','image/svg']" />
-        </div>
+        <button type="button"
+                @click.stop="$wire.setFileKey('{{ $key }}').then(() => window.dispatchEvent(new CustomEvent('pb-open-file-manager')))"
+                class="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 bg-white px-3 py-2 text-[11px] font-bold text-slate-600 transition hover:border-brand-400 hover:text-brand-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                aria-label="انتخاب تصویر از مدارک سایت">
+            <i class="far fa-images" aria-hidden="true"></i>
+            <span>انتخاب تصویر از مدارک سایت</span>
+        </button>
     @endif
 </div>

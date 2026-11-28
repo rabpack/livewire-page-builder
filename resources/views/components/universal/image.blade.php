@@ -5,6 +5,7 @@
     $alt = trim((string) $setting('alt', ''));
     $link = trim((string) $setting('link', ''));
 @endphp
+<div style="display: contents">
 @if ($url !== null)
     @if ($link !== '' && ! $editable)
         <a href="{{ $link }}">
@@ -18,3 +19,4 @@
         <span><i class="far fa-image mb-1 block text-lg"></i>تصویر انتخاب نشده — از بخش محتوا، تصویر را از مدارک سایت انتخاب کنید.</span>
     </div>
 @endif
+</div>

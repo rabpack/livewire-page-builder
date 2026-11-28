@@ -32,6 +32,7 @@ return [
     'file_manager' => [
         'component' => 'file::file-manager.file-manager',
         'name' => 'pb-file',
+        'file_types' => ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'],
     ],
 
     'conditions' => [

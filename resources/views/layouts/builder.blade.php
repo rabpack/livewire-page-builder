@@ -83,6 +83,23 @@
         </div>
     @endif
     {{ $slot }}
+    @if (config('page-builder.file_manager.component'))
+        @php
+            $fileManagerComponent = config('page-builder.file_manager.component');
+            $fileManagerSettings = [
+                'name' => config('page-builder.file_manager.name'),
+                'title' => 'انتخاب تصویر از مدارک سایت',
+                'fileTypes' => config('page-builder.file_manager.file_types'),
+                'multipleSelect' => true,
+                'streamUpload' => false,
+                'showTrigger' => false,
+                'showTitle' => false,
+                'isShowPreviewFiles' => false,
+                'sendFileAfterSelect' => false,
+            ];
+        @endphp
+        @livewire($fileManagerComponent, $fileManagerSettings)
+    @endif
     <x-toaster-hub/>
     <script src="{{ asset('assets/js/swiper-bundle.min.js') }}"></script>
     <script data-page-builder-echo-stub>
