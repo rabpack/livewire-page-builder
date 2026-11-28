@@ -18,6 +18,9 @@ use Elearnac\PageBuilder\Services\MediaResolver;
  */
 final class TailwindCatalog
 {
+    /** Generated utilities must never leak into the site header or footer. */
+    private const CSS_SCOPE = '.pb-page-body';
+
     /** CSS properties composed out of several utility classes. */
     private const COMPOSED = ['translate_x', 'translate_y', 'scale', 'scale_x', 'scale_y', 'skew_x', 'skew_y'];
 
@@ -382,7 +385,7 @@ final class TailwindCatalog
 
     private function rule(array $built): string
     {
-        $selector = '.'.$this->escapeClass($built['class']);
+        $selector = self::CSS_SCOPE.' .'.$this->escapeClass($built['class']);
         $selector = $built['dark'] ? '.dark '.$selector : $selector;
 
         if ($built['media'] !== null) {

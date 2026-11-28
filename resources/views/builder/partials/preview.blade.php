@@ -20,7 +20,7 @@
          data-page-builder-preview
          style="{{ app(\Elearnac\PageBuilder\Services\StyleCompiler::class)->pageVariables($pageSettings, $device) }};">
 
-        @if ($resolvedPage['header'] ?? false)
+        @if ($resolvedPage['site_header'] ?? true)
             <div wire:ignore>
                 @include(config('page-builder.preview_partials.header', 'general::layouts.partials.header'))
             </div>
@@ -59,7 +59,7 @@
             @endif
         </div>
 
-        @if ($resolvedPage['footer'] ?? false)
+        @if ($resolvedPage['site_footer'] ?? true)
             <div wire:ignore>
                 @include(config('page-builder.preview_partials.footer', 'general::layouts.partials.footer'))
             </div>

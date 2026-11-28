@@ -4,6 +4,10 @@ return [
     'framework' => env('PAGE_BUILDER_FRAMEWORK', 'tailwind'),
 
     'front_layout' => 'general::layouts.layout',
+    'site_chrome' => [
+        'header' => 'body > header',
+        'footer' => 'body > footer',
+    ],
     'preview_partials' => [
         'header' => 'general::layouts.partials.header',
         'footer' => 'general::layouts.partials.footer',

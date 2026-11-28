@@ -43,8 +43,8 @@ class Builder extends Component
         'accent' => '#18b7a5',
         'radius' => 12,
         'container_width' => 1200,
-        'header' => false,
-        'footer' => false,
+        'site_header' => true,
+        'site_footer' => true,
     ];
     public ?string $selected = null;
     public string $activeParent = '';
@@ -92,6 +92,17 @@ class Builder extends Component
             return;
         }
         $revisions->create($this->pageId, $this->document, $this->pageSettings, 'نسخه اولیه');
+    }
+
+    public function updatedPageSettings(mixed $value, ?string $key = null): void
+    {
+        if (! in_array($key, ['site_header', 'site_footer'], true)) {
+            return;
+        }
+
+        foreach (array_keys((array) ($this->pageSettings['responsive'] ?? [])) as $device) {
+            unset($this->pageSettings['responsive'][$device][$key]);
+        }
     }
 
     #[Computed]
@@ -1151,8 +1162,8 @@ class Builder extends Component
             'pageSettings.accent' => $color,
             'pageSettings.radius' => 'nullable|numeric|min:0|max:120',
             'pageSettings.container_width' => 'nullable|numeric|min:320|max:2560',
-            'pageSettings.header' => 'nullable|boolean',
-            'pageSettings.footer' => 'nullable|boolean',
+            'pageSettings.site_header' => 'nullable|boolean',
+            'pageSettings.site_footer' => 'nullable|boolean',
         ];
     }
 

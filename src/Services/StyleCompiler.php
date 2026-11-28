@@ -118,17 +118,22 @@ final class StyleCompiler
             $css .= $query.'{.pb-page{'.$this->important($this->pageVariables($settings, $device)).'}}';
         }
 
-        foreach (['header', 'footer'] as $part) {
-            if (empty($settings[$part])) {
-                $css .= '.pb-page-'.$part.'{display:none!important}';
+        $chrome = [
+            'site_header' => (string) config('page-builder.site_chrome.header', 'body > header'),
+            'site_footer' => (string) config('page-builder.site_chrome.footer', 'body > footer'),
+        ];
+
+        foreach ($chrome as $setting => $selector) {
+            if (($settings[$setting] ?? true) === false) {
+                $css .= $selector.'{display:none!important}';
             }
 
             foreach ($queries as $device => $query) {
-                $override = $settings['responsive'][$device][$part] ?? null;
+                $override = $settings['responsive'][$device][$setting] ?? null;
                 if ($override === false) {
-                    $css .= $query.'{.pb-page-'.$part.'{display:none!important}}';
+                    $css .= $query.'{'.$selector.'{display:none!important}}';
                 } elseif ($override === true) {
-                    $css .= $query.'{.pb-page-'.$part.'{display:block!important}}';
+                    $css .= $query.'{'.$selector.'{display:block!important}}';
                 }
             }
         }

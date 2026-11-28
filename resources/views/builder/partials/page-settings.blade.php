@@ -91,10 +91,11 @@
                 </div>
             @endforeach
 
-            @foreach (['header' => ['نمایش هدر سایت', 'far fa-window-maximize'], 'footer' => ['نمایش فوتر سایت', 'far fa-window-minimize']] as $key => $toggle)
+            <p class="px-1 text-[10px] leading-4 text-slate-400">هدر و فوتر واقعی سایت در این صفحه نمایش داده شوند یا نه.</p>
+            @foreach (['site_header' => ['نمایش هدر سایت', 'far fa-window-maximize'], 'site_footer' => ['نمایش فوتر سایت', 'far fa-window-minimize']] as $key => $toggle)
                 <label class="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 px-2 py-1.5 text-[11px] font-bold text-slate-600 dark:border-slate-700 dark:text-slate-300">
                     <span class="flex items-center gap-1.5"><i class="{{ $toggle[1] }} text-[10px] text-brand-500"></i>{{ $toggle[0] }}</span>
-                    <input type="checkbox" class="size-4 accent-brand-500" wire:model.live="{{ $pagePath($key) }}">
+                    <input type="checkbox" class="size-4 accent-brand-500" wire:model.live="pageSettings.{{ $key }}">
                 </label>
             @endforeach
         </div>
