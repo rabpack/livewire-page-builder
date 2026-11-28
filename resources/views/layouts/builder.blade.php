@@ -90,8 +90,9 @@
                 'name' => config('page-builder.file_manager.name'),
                 'title' => 'انتخاب تصویر از مدارک سایت',
                 'fileTypes' => config('page-builder.file_manager.file_types'),
-                'multipleSelect' => false,
-                'streamUpload' => false,
+                'multipleSelect' => true,
+                'streamUpload' => true,
+                'showTrigger' => false,
             ];
         @endphp
         <div class="pb-global-file-manager" style="height: 0; overflow: hidden">

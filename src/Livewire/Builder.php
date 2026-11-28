@@ -514,6 +514,22 @@ class Builder extends Component
         $this->persistPage();
     }
 
+    #[On('pb-remove-file')]
+    public function removeSelectedFile(int $id): void
+    {
+        if ($this->selected === null) {
+            return;
+        }
+
+        $path = $this->filePath ?: $this->fileSettingPath($this->fileKey);
+        $images = array_values(array_filter(
+            (array) $this->tree()->value($this->document, $path, []),
+            fn ($image) => (int) $image !== $id
+        ));
+        $this->tree()->setValue($this->document, $path, $images);
+        $this->persistPage();
+    }
+
     public function removeImage(int $index, ?string $key = null): void
     {
         if ($this->selected === null) {
