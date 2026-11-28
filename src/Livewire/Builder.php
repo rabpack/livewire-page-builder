@@ -19,6 +19,7 @@ use Elearnac\PageBuilder\Services\FieldPresentation;
 use Elearnac\PageBuilder\Services\FontRegistry;
 use Elearnac\PageBuilder\Services\RevisionService;
 use Elearnac\PageBuilder\Support\DesignTokens;
+use Elearnac\PageBuilder\Support\PageWidth;
 use Elearnac\PageBuilder\Support\TailwindCatalog;
 
 #[Layout('page-builder::layouts.builder')]
@@ -43,7 +44,7 @@ class Builder extends Component
         'accent' => '#18b7a5',
         'radius' => 12,
         'container_mode' => 'site',
-        'container_width' => 1200,
+        'container_width' => PageWidth::DEFAULT,
         'site_header' => true,
         'site_footer' => true,
     ];
@@ -77,7 +78,7 @@ class Builder extends Component
         $this->pageSettings = array_merge($this->pageSettings, $storedSettings);
         if (! array_key_exists('container_mode', $storedSettings)) {
             // Older documents only had container_width, so keep them custom.
-            $this->pageSettings['container_mode'] = is_numeric($storedSettings['container_width'] ?? null) ? 'custom' : 'site';
+            $this->pageSettings['container_mode'] = PageWidth::isValid($storedSettings['container_width'] ?? null) ? 'custom' : 'site';
         }
         // Width mode is a page-level choice; device overrides are never kept.
         $this->clearResponsivePageOverride('container_mode');
@@ -1175,7 +1176,11 @@ class Builder extends Component
             'pageSettings.accent' => $color,
             'pageSettings.radius' => 'nullable|numeric|min:0|max:120',
             'pageSettings.container_mode' => ['nullable', Rule::in(['site', 'custom'])],
-            'pageSettings.container_width' => 'nullable|numeric|min:320|max:2560',
+            'pageSettings.container_width' => ['nullable', static function (string $attribute, mixed $value, \Closure $fail): void {
+                if (! PageWidth::isValid($value)) {
+                    $fail(PageWidth::INVALID_MESSAGE);
+                }
+            }],
             'pageSettings.site_header' => 'nullable|boolean',
             'pageSettings.site_footer' => 'nullable|boolean',
         ];

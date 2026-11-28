@@ -2,6 +2,8 @@
 
 namespace Elearnac\PageBuilder\Services;
 
+use Elearnac\PageBuilder\Support\PageWidth;
+
 final class StyleCompiler
 {
     private const COLOR_PROPERTIES = [
@@ -70,21 +72,21 @@ final class StyleCompiler
     }
 
     /**
-     * Page width in pixels: the site width unless the page opts into custom.
+     * Page width as a safe CSS length (px, rem, vw or %).
      */
-    public function pageWidth(array $settings): float
+    public function pageWidth(array $settings): string
     {
         // Documents saved before the mode existed already used container_width;
         // keep them custom instead of silently snapping them to the site width.
-        $legacyMode = is_numeric($settings['container_width'] ?? null) ? 'custom' : 'site';
+        $legacyMode = PageWidth::isValid($settings['container_width'] ?? null) ? 'custom' : 'site';
         $mode = (string) ($settings['container_mode'] ?? $legacyMode);
-        $width = $mode === 'custom' ? ($settings['container_width'] ?? null) : null;
+        $siteWidth = config('page-builder.site_width', PageWidth::DEFAULT);
 
-        if (! is_numeric($width)) {
-            $width = config('page-builder.site_width', 1200);
+        if ($mode !== 'custom') {
+            return PageWidth::css($siteWidth);
         }
 
-        return max(1.0, (float) $width);
+        return PageWidth::css($settings['container_width'] ?? null, $siteWidth);
     }
 
     public function pageVariables(array $settings, string $device = 'desktop'): string
@@ -113,7 +115,7 @@ final class StyleCompiler
             }
         }
 
-        $declarations[] = '--pb-container:'.$this->length($this->pageWidth($settings), 'width');
+        $declarations[] = '--pb-container:'.$this->pageWidth($settings);
 
         if (isset($settings['radius']) && is_numeric($settings['radius'])) {
             $declarations[] = '--pb-radius:'.$this->length((float) $settings['radius'], 'radius');
