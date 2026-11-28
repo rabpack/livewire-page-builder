@@ -78,7 +78,7 @@ final class StyleCompiler
     {
         // Documents saved before the mode existed already used container_width;
         // keep them custom instead of silently snapping them to the site width.
-        $legacyMode = PageWidth::isValid($settings['container_width'] ?? null) ? 'custom' : 'site';
+        $legacyMode = PageWidth::isValid($settings['container_width'] ?? null, $settings['container_unit'] ?? null) ? 'custom' : 'site';
         $mode = (string) ($settings['container_mode'] ?? $legacyMode);
         $siteWidth = config('page-builder.site_width', PageWidth::DEFAULT);
 
@@ -86,7 +86,7 @@ final class StyleCompiler
             return PageWidth::css($siteWidth);
         }
 
-        return PageWidth::css($settings['container_width'] ?? null, $siteWidth);
+        return PageWidth::css($settings['container_width'] ?? null, $settings['container_unit'] ?? null, $siteWidth);
     }
 
     public function pageVariables(array $settings, string $device = 'desktop'): string

@@ -89,14 +89,29 @@
             </div>
 
             @if (($pageSettings['container_mode'] ?? 'site') === 'custom')
+                @php($widthUnitPath = substr($pagePath('container_unit'), strlen('pageSettings.')))
+                @php($widthUnits = \Elearnac\PageBuilder\Support\PageWidth::UNITS)
+                @php($widthUnit = strtolower(trim((string) data_get($pageSettings, $widthUnitPath, \Elearnac\PageBuilder\Support\PageWidth::DEFAULT_UNIT))))
+                @php($widthUnit = in_array($widthUnit, $widthUnits, true) ? $widthUnit : \Elearnac\PageBuilder\Support\PageWidth::DEFAULT_UNIT)
+                @php([$widthMin, $widthMax] = \Elearnac\PageBuilder\Support\PageWidth::limits($widthUnit))
                 <div>
                     <label class="mb-1 flex items-center gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
                         <i class="far fa-arrows-alt-h text-[10px] text-brand-500"></i>عرض سفارشی این دستگاه
                     </label>
-                    <input type="text" dir="ltr" autocomplete="off" spellcheck="false" placeholder="1200px" wire:model.live.debounce.500ms="{{ $pagePath('container_width') }}"
-                           class="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-2 text-start text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+                    <div class="flex items-center gap-1.5">
+                        <input type="number" min="{{ $widthMin }}" max="{{ $widthMax }}" step="any" inputmode="decimal" dir="ltr" autocomplete="off" placeholder="1200"
+                               aria-label="عرض سفارشی" wire:model.live.debounce.500ms="{{ $pagePath('container_width') }}"
+                               class="h-9 min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50 px-2 text-start text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+                        <select aria-label="واحد عرض" wire:model.live="{{ $pagePath('container_unit') }}"
+                                class="h-9 w-24 shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-1.5 text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+                            @foreach ($widthUnits as $unit)
+                                <option value="{{ $unit }}" @selected($widthUnit === $unit)>{{ $unit }}</option>
+                            @endforeach
+                        </select>
+                    </div>
                     @error($pagePath('container_width'))<p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>@enderror
-                    <p class="mt-1 text-[10px] leading-4 text-slate-400">مثال: <span dir="ltr">1200px</span>، <span dir="ltr">75rem</span>، <span dir="ltr">80vw</span> یا <span dir="ltr">100%</span>. اگر فقط عدد بنویسید، پیکسل در نظر گرفته می‌شود.</p>
+                    @error($pagePath('container_unit'))<p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>@enderror
+                    <p class="mt-1 text-[10px] leading-4 text-slate-400">محدوده مجاز برای واحد انتخاب‌شده: {{ $widthMin }} تا {{ $widthMax }}.</p>
                     <p class="mt-1 text-[10px] leading-4 text-slate-400">این عرض فقط برای «{{ $deviceLabels[$designDevice] ?? 'دسکتاپ' }}» ذخیره می‌شود؛ برای دستگاه‌های دیگر هم می‌توانید مقدار جدا بگذارید.</p>
                 </div>
             @endif

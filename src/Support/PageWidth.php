@@ -6,17 +6,90 @@ final class PageWidth
 {
     public const DEFAULT = '1200px';
 
-    public const INVALID_MESSAGE = 'عرض سفارشی باید عددی با واحد px، rem، vw یا % و در محدوده مجاز باشد (px: ۱ تا ۱۰۰۰۰، rem: ۱ تا ۲۰۰، vw و %: ۱ تا ۱۰۰)؛ مثلاً 1200px یا 80vw.';
+    public const DEFAULT_VALUE = 1200;
 
-    public static function isValid(mixed $value): bool
+    public const DEFAULT_UNIT = 'px';
+
+    public const UNITS = ['px', 'rem', 'vw', '%'];
+
+    public const INVALID_MESSAGE = 'عرض سفارشی باید عددی در محدوده واحد انتخاب‌شده باشد (px: ۱ تا ۱۰۰۰۰، rem: ۱ تا ۲۰۰، vw و %: ۱ تا ۱۰۰).';
+
+    private const RANGES = [
+        'px' => [1, 10000],
+        'rem' => [1, 200],
+        'vw' => [1, 100],
+        '%' => [1, 100],
+    ];
+
+    public static function isValid(mixed $value, mixed $unit = null): bool
     {
-        return self::normalize($value) !== null;
+        return self::combine($value, $unit) !== null;
     }
 
     public static function normalize(mixed $value): ?string
     {
+        $parts = self::parts($value);
+
+        if ($parts === null) {
+            return null;
+        }
+
+        return self::format($parts['value'], $parts['unit'] ?? self::DEFAULT_UNIT);
+    }
+
+    public static function combine(mixed $value, mixed $unit = null): ?string
+    {
+        $parts = self::parts($value);
+
+        if ($parts === null) {
+            return null;
+        }
+
+        $unit = self::resolveUnit($unit, $parts['unit']);
+
+        if ($unit === null) {
+            return null;
+        }
+
+        return self::format($parts['value'], $unit);
+    }
+
+    public static function parse(mixed $value, mixed $unit = null): ?array
+    {
+        $parts = self::parts($value);
+
+        if ($parts === null) {
+            return null;
+        }
+
+        $unit = self::resolveUnit($unit, $parts['unit']);
+
+        if ($unit === null || ! self::withinRange($parts['value'], $unit)) {
+            return null;
+        }
+
+        return [
+            'value' => self::number($parts['value']),
+            'unit' => $unit,
+        ];
+    }
+
+    public static function css(mixed $value, mixed $unit = null, mixed $fallback = null): string
+    {
+        return self::combine($value, $unit)
+            ?? self::normalize($fallback)
+            ?? self::DEFAULT;
+    }
+
+    public static function limits(mixed $unit): array
+    {
+        return self::RANGES[self::validUnit($unit) ?? self::DEFAULT_UNIT];
+    }
+
+    private static function parts(mixed $value): ?array
+    {
         if (is_int($value) || is_float($value)) {
-            return self::format((float) $value, 'px');
+            return ['value' => (float) $value, 'unit' => null];
         }
 
         if (! is_string($value)) {
@@ -30,21 +103,34 @@ final class PageWidth
         }
 
         if (is_numeric($value)) {
-            return self::format((float) $value, 'px');
+            return ['value' => (float) $value, 'unit' => null];
         }
 
         if (! preg_match('/^(\d+(?:\.\d+)?)(px|rem|vw|%)$/', $value, $matches)) {
             return null;
         }
 
-        return self::format((float) $matches[1], $matches[2]);
+        return ['value' => (float) $matches[1], 'unit' => $matches[2]];
     }
 
-    public static function css(mixed $value, mixed $fallback = null): string
+    private static function resolveUnit(mixed $unit, ?string $embedded): ?string
     {
-        return self::normalize($value)
-            ?? self::normalize($fallback)
-            ?? self::DEFAULT;
+        if ($unit === null || $unit === '') {
+            return $embedded ?? self::DEFAULT_UNIT;
+        }
+
+        return self::validUnit($unit);
+    }
+
+    private static function validUnit(mixed $unit): ?string
+    {
+        if (! is_string($unit)) {
+            return null;
+        }
+
+        $unit = strtolower(trim($unit));
+
+        return in_array($unit, self::UNITS, true) ? $unit : null;
     }
 
     private static function format(float $value, string $unit): ?string
@@ -60,11 +146,13 @@ final class PageWidth
 
     private static function withinRange(float $value, string $unit): bool
     {
-        return match ($unit) {
-            'px' => $value >= 1 && $value <= 10000,
-            'rem' => $value >= 1 && $value <= 200,
-            'vw', '%' => $value >= 1 && $value <= 100,
-            default => false,
-        };
+        [$min, $max] = self::limits($unit);
+
+        return $value >= $min && $value <= $max;
+    }
+
+    private static function number(float $value): int|float
+    {
+        return floor($value) === $value ? (int) $value : round($value, 2);
     }
 }

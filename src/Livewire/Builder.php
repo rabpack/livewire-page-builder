@@ -44,7 +44,8 @@ class Builder extends Component
         'accent' => '#18b7a5',
         'radius' => 12,
         'container_mode' => 'site',
-        'container_width' => PageWidth::DEFAULT,
+        'container_width' => PageWidth::DEFAULT_VALUE,
+        'container_unit' => PageWidth::DEFAULT_UNIT,
         'site_header' => true,
         'site_footer' => true,
     ];
@@ -76,9 +77,13 @@ class Builder extends Component
         $this->syncAllGrids();
         $storedSettings = (array) data_get($page, 'settings', []);
         $this->pageSettings = array_merge($this->pageSettings, $storedSettings);
+        $this->normalizePageWidthUnits($storedSettings);
         if (! array_key_exists('container_mode', $storedSettings)) {
             // Older documents only had container_width, so keep them custom.
-            $this->pageSettings['container_mode'] = PageWidth::isValid($storedSettings['container_width'] ?? null) ? 'custom' : 'site';
+            $this->pageSettings['container_mode'] = PageWidth::isValid(
+                $storedSettings['container_width'] ?? null,
+                $storedSettings['container_unit'] ?? null
+            ) ? 'custom' : 'site';
         }
         // Width mode is a page-level choice; device overrides are never kept.
         $this->clearResponsivePageOverride('container_mode');
@@ -119,6 +124,89 @@ class Builder extends Component
         }
     }
 
+    private function normalizePageWidthUnits(array $storedSettings): void
+    {
+        $this->normalizePageWidthAt('', Arr::has($storedSettings, 'container_unit'));
+
+        foreach (array_keys((array) ($this->pageSettings['responsive'] ?? [])) as $device) {
+            $this->normalizePageWidthAt(
+                'responsive.'.$device.'.',
+                Arr::has($storedSettings, 'responsive.'.$device.'.container_unit')
+            );
+        }
+    }
+
+    private function normalizePageWidthAt(string $prefix, bool $unitWasStored): void
+    {
+        $parsed = PageWidth::parse(
+            data_get($this->pageSettings, $prefix.'container_width'),
+            $unitWasStored ? data_get($this->pageSettings, $prefix.'container_unit') : null
+        );
+
+        if ($parsed === null) {
+            return;
+        }
+
+        data_set($this->pageSettings, $prefix.'container_width', $parsed['value']);
+        data_set($this->pageSettings, $prefix.'container_unit', $parsed['unit']);
+    }
+
+    private function widthPairIsValid(string $name): bool
+    {
+        $relative = substr($name, strlen('pageSettings.'));
+        $parent = (string) preg_replace('/\.?(container_width|container_unit)$/', '', $relative);
+        $base = $parent === '' ? '' : $parent.'.';
+        $width = data_get($this->pageSettings, $base.'container_width');
+        $unit = data_get($this->pageSettings, $base.'container_unit');
+        $widthKey = 'pageSettings.'.$base.'container_width';
+        $unitKey = 'pageSettings.'.$base.'container_unit';
+
+        $this->resetErrorBag($widthKey);
+        $this->resetErrorBag($unitKey);
+
+        if ($width === null || $width === '' || PageWidth::isValid($width, $unit)) {
+            return true;
+        }
+
+        $this->addError($widthKey, PageWidth::INVALID_MESSAGE);
+
+        return false;
+    }
+
+    private function validatePageWidthPairs(): void
+    {
+        if (($this->pageSettings['container_mode'] ?? 'site') !== 'custom') {
+            return;
+        }
+
+        $errors = [];
+
+        foreach ($this->pageWidthScopes() as $path => $settings) {
+            $width = $settings['container_width'] ?? null;
+
+            if ($width === null || $width === '' || PageWidth::isValid($width, $settings['container_unit'] ?? null)) {
+                continue;
+            }
+
+            $errors[$path.'.container_width'] = PageWidth::INVALID_MESSAGE;
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
+    private function pageWidthScopes(): array
+    {
+        $scopes = ['pageSettings' => $this->pageSettings];
+
+        foreach ((array) ($this->pageSettings['responsive'] ?? []) as $device => $settings) {
+            $scopes['pageSettings.responsive.'.$device] = (array) $settings;
+        }
+
+        return $scopes;
+    }
+
     #[Computed]
     public function revisions()
     {
@@ -144,7 +232,9 @@ class Builder extends Component
             return;
         }
         $this->document = $revision->document ?? [];
-        $this->pageSettings = array_merge($this->pageSettings, $revision->settings ?? []);
+        $revisionSettings = (array) ($revision->settings ?? []);
+        $this->pageSettings = array_merge($this->pageSettings, $revisionSettings);
+        $this->normalizePageWidthUnits($revisionSettings);
         $this->selected = count($this->document) ? '0' : null;
         $this->activeParent = '';
         $this->syncAllGrids();
@@ -189,6 +279,10 @@ class Builder extends Component
             try {
                 $this->validateOnly($name, [$name => $rule]);
             } catch (ValidationException) {
+                return;
+            }
+
+            if (in_array($settingKey, ['container_width', 'container_unit'], true) && ! $this->widthPairIsValid($name)) {
                 return;
             }
         }
@@ -1181,6 +1275,7 @@ class Builder extends Component
                     $fail(PageWidth::INVALID_MESSAGE);
                 }
             }],
+            'pageSettings.container_unit' => ['nullable', Rule::in(PageWidth::UNITS)],
             'pageSettings.site_header' => 'nullable|boolean',
             'pageSettings.site_footer' => 'nullable|boolean',
         ];
@@ -1189,6 +1284,7 @@ class Builder extends Component
     public function save(): void
     {
         $this->validate($this->pageSettingRules());
+        $this->validatePageWidthPairs();
         $this->persistPage();
         Toaster::success('تغییرات صفحه با موفقیت ذخیره شد.');
     }
