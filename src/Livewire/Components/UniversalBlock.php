@@ -61,6 +61,8 @@ class UniversalBlock extends BlockComponent
         $imageIds = is_array($rawImage) ? $rawImage : [];
         $images = $media->urls($settings['images'] ?? $imageIds);
         $image = $media->url($imageIds[0] ?? (is_bool($rawImage) ? null : $rawImage));
+        $rawIconImage = $this->setting('icon_image');
+        $iconImage = $media->url(is_array($rawIconImage) ? ($rawIconImage[0] ?? null) : $rawIconImage);
         $variant = (string) ($settings['variant'] ?? data_get($definition, 'variant', $this->type));
         $style = app(StyleCompiler::class)->variables($this->settings, $this->device);
         $classes = app(StyleCompiler::class)->classes($settings);
@@ -76,6 +78,7 @@ class UniversalBlock extends BlockComponent
             'items' => $items,
             'images' => $images,
             'image' => $image,
+            'iconImage' => $iconImage,
             'variant' => $variant,
             'style' => $style,
             'classes' => $classes,

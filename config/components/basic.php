@@ -45,7 +45,24 @@ $imageFields = Fields::merge(
 );
 
 $iconFields = Fields::merge(
-    ['icon' => Fields::icon('نام آیکون (Font Awesome)', 'far fa-star')],
+    [
+        'icon_source' => Fields::iconSource(),
+        'icon' => array_merge(Fields::icon('آیکون فونت آوسم', 'far fa-star'), [
+            'visible_when' => ['key' => 'icon_source', 'value' => 'fontawesome'],
+        ]),
+        'icon_image' => array_merge(Fields::image('تصویر آیکون'), [
+            'base_only' => true,
+            'visible_when' => ['key' => 'icon_source', 'value' => 'image'],
+        ]),
+        'icon_alt' => array_merge(Fields::text('متن جایگزین تصویر (سئو)', ''), [
+            'base_only' => true,
+            'visible_when' => ['key' => 'icon_source', 'value' => 'image'],
+        ]),
+        'icon_svg' => array_merge(Fields::textarea('کد SVG', ''), [
+            'base_only' => true,
+            'visible_when' => ['key' => 'icon_source', 'value' => 'svg'],
+        ]),
+    ],
     ['styles' => Fields::styles()]
 );
 
@@ -74,7 +91,7 @@ return [
     ]),
     'icon' => ComponentBlueprint::make('آیکون', 'رسانه', 'far fa-star', 'icon', $iconFields, [
         'variant' => 'icon',
-        'description' => 'آیکون Font Awesome با اندازه و رنگ دلخواه.',
+        'description' => 'آیکون از فونت آوسم، تصویر مدارک سایت یا کد SVG؛ با اندازه و رنگ دلخواه.',
     ]),
     'divider' => ComponentBlueprint::make('جداکننده', 'ساختار', 'far fa-grip-lines', 'divider', $spacerFields, [
         'variant' => 'divider',

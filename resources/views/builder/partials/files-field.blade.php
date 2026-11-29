@@ -1,4 +1,5 @@
 @php
+    $multiple = $multiple ?? true;
     $selectedFiles = collect($images)
         ->filter()
         ->map(fn ($id) => getFile($id))
@@ -13,7 +14,7 @@
                 :name="config('page-builder.file_manager.name')"
                 title="انتخاب تصویر از مدارک سایت"
                 :file="$selectedFiles"
-                :multipleSelect="true"
+                :multipleSelect="$multiple"
                 :showModal="false"
                 :externalModal="true"
                 :streamUpload="false"

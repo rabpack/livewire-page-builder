@@ -1,14 +1,23 @@
 @php
     $designDevice = $designDevice ?? 'desktop';
-    $basePath = 'document.'.$selected.'.settings.'.$key;
+    $basePath = $selected.'.settings.'.$key;
     // Tailwind declarations carry their own breakpoint per row, so they are
     // never duplicated into the per-device override tree.
-    $fieldPath = ($designDevice === 'desktop' || ($field['type'] ?? '') === 'styles' || ($field['base_only'] ?? false))
+    $dataPath = ($designDevice === 'desktop' || ($field['type'] ?? '') === 'styles' || ($field['base_only'] ?? false))
         ? $basePath
-        : 'document.'.$selected.'.settings.responsive.'.$designDevice.'.'.$key;
-    $fieldValue = data_get($document, $fieldPath, data_get($document, $basePath, $field['default'] ?? null));
+        : $selected.'.settings.responsive.'.$designDevice.'.'.$key;
+    $fieldPath = 'document.'.$dataPath;
+    $fieldValue = data_get($document, $dataPath, data_get($document, $basePath, $field['default'] ?? null));
+    $visibleWhen = $field['visible_when'] ?? null;
+    $fieldVisible = true;
+    if (is_array($visibleWhen) && isset($visibleWhen['key'])) {
+        $conditionPath = $selected.'.settings.'.$visibleWhen['key'];
+        $conditionValue = (string) data_get($document, $conditionPath, $visibleWhen['default'] ?? '');
+        $fieldVisible = $conditionValue === (string) ($visibleWhen['value'] ?? '');
+    }
 @endphp
 @php($hint = $fieldPresentation->hint($key, (string) ($field['type'] ?? 'text')))
+@if ($fieldVisible)
 <div class="rounded-xl border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-800/60">
     <div class="mb-1.5 flex items-center gap-1.5">
         <span class="grid size-5 shrink-0 place-items-center rounded bg-brand-50 text-[10px] text-brand-600 dark:bg-brand-500/10 dark:text-brand-300">
@@ -78,8 +87,18 @@
             @endif
             @break
 
+        @case('icon')
+            @include('page-builder::builder.partials.icon-field', [
+                'fieldPath' => $fieldPath,
+                'value' => (string) $fieldValue,
+            ])
+            @break
+
         @case('files')
-            @include('page-builder::builder.partials.files-field', ['images' => (array) $fieldValue])
+            @include('page-builder::builder.partials.files-field', [
+                'images' => (array) $fieldValue,
+                'multiple' => (bool) ($field['multiple'] ?? true),
+            ])
             @break
 
         @case('repeater')
@@ -99,3 +118,4 @@
         <p class="mt-1.5 text-[10px] leading-4 text-slate-400">{{ $hint }}</p>
     @endif
 </div>
+@endif

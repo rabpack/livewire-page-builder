@@ -64,6 +64,11 @@ final class Fields
         return ['type' => 'files', 'label' => $label, 'default' => $default, 'section' => $section];
     }
 
+    public static function image(string $label, mixed $default = [], string $section = 'content'): array
+    {
+        return ['type' => 'files', 'label' => $label, 'default' => $default, 'section' => $section, 'multiple' => false];
+    }
+
     /**
      * The Tailwind declaration list — rendered by styles-panel.blade.php and
      * compiled by TailwindCatalog.
@@ -97,9 +102,21 @@ final class Fields
         return self::text($label, $default, $section);
     }
 
-    public static function icon(string $label = 'آیکون', mixed $default = 'far fa-star', string $section = 'content'): array
+    public static function icon(string $label = 'آیکون فونت آوسم', mixed $default = 'far fa-star', string $section = 'content'): array
     {
-        return self::text($label, $default, $section);
+        return ['type' => 'icon', 'label' => $label, 'default' => $default, 'section' => $section, 'base_only' => true];
+    }
+
+    public static function iconSource(string $label = 'منبع آیکون', string $section = 'content'): array
+    {
+        $field = self::select($label, [
+            'fontawesome' => 'فونت آوسم',
+            'image' => 'تصویر از مدارک سایت',
+            'svg' => 'کد SVG',
+        ], 'fontawesome', $section);
+        $field['base_only'] = true;
+
+        return $field;
     }
 
     public static function alignment(mixed $default = 'right'): array

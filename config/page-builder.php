@@ -64,6 +64,8 @@ return [
         require __DIR__.'/components/dynamic.php',
     ),
 
+    'icons' => require __DIR__.'/icons.php',
+
     'fonts' => [
         'default' => 'site',
         'stylesheets' => [],
