@@ -9,7 +9,8 @@
      @pb-remove.window="$wire.call('removeBlock', $event.detail.path)"
      @pb-inline.window="$wire.call('updateInlineValue', $event.detail.path, $event.detail.key, $event.detail.value)"
      @pb-layer-drop.window="$wire.call('moveLayer', $event.detail.from, $event.detail.to, $event.detail.place)"
-     @pb-open-add.window="panelTab='add'; panelOpen=true">
+     @pb-open-add.window="panelTab='add'; panelOpen=true"
+     @pb-preview-dark.window="previewDark = $event.detail.dark">
 
     <div class="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-sm sm:hidden" x-show="panelOpen" x-cloak @click="panelOpen=false" aria-hidden="true"></div>
 
@@ -113,8 +114,8 @@
             </div>
 
             <div class="flex items-center gap-1">
-                <button type="button" @click="previewDark = !previewDark" :class="previewDark ? 'bg-slate-950 text-white' : 'text-slate-500 hover:bg-white dark:hover:bg-slate-800'"
-                        :title="previewDark ? 'برگشت به پیشنمایش روشن' : 'پیشنمایش حالت تاریک — پنل روشن میماند'"
+                <button type="button" @click="previewDark = !previewDark; $wire.call('setStyleMode', previewDark ? 'dark' : 'light')" :class="previewDark ? 'bg-slate-950 text-white' : 'text-slate-500 hover:bg-white dark:hover:bg-slate-800'"
+                        :title="previewDark ? 'برگشت به پیش‌نمایش روشن' : 'پیش‌نمایش و ویرایش حالت تاریک — پنل روشن می‌ماند'"
                         class="flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold transition-colors dark:border-slate-700">
                     <i class="far fa-moon text-[10px]" :class="previewDark ? 'hidden' : ''"></i>
                     <i class="far fa-sun text-[10px]" :class="previewDark ? '' : 'hidden'"></i>

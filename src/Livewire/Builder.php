@@ -55,6 +55,7 @@ class Builder extends Component
     public string $filePath = 'settings.images';
     public string $device = 'desktop';
     public string $designDevice = 'desktop';
+    public string $styleMode = 'light';
     public ?string $savedAt = null;
     public int $previewVersion = 0;
     public array $history = [];
@@ -1119,6 +1120,16 @@ class Builder extends Component
 
     /** Builder device => breakpoint the declaration stores its value under. */
     private const DEVICE_BREAKPOINTS = ['mobile' => 'max-sm', 'tablet' => 'md', 'desktop' => 'xl', 'wide' => '2xl'];
+
+    /** The styles panel edits one mode at a time; anything but dark means light. */
+    public function setStyleMode(string $mode): void
+    {
+        if (! in_array($mode, ['light', 'dark'], true)) {
+            return;
+        }
+
+        $this->styleMode = $mode;
+    }
 
     /**
      * One named control in the styles panel: find-or-create the declaration

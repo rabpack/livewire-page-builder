@@ -9,6 +9,7 @@
     $device = $designDevice ?? 'desktop';
     $deviceBreakpoint = \Elearnac\PageBuilder\Support\TailwindTables::DEVICE_BREAKPOINTS[$device] ?? '';
     $deviceLabel = ['mobile' => 'موبایل', 'tablet' => 'تبلت', 'desktop' => 'دسکتاپ', 'wide' => 'نمایش عریض'][$device] ?? $device;
+    $isDarkMode = ($styleMode ?? 'light') === 'dark';
 
     $find = function (string $property, bool $dark) use ($styles, $deviceBreakpoint): ?array {
         foreach ($styles as $item) {
@@ -36,8 +37,29 @@
 <div class="space-y-2">
     <p class="rounded-lg bg-brand-50 px-2.5 py-2 text-[11px] leading-5 text-brand-800 dark:bg-brand-500/10 dark:text-brand-200">
         <i class="far fa-magic me-1"></i>
-        تمام تنظیمهای ظاهری همین المان، دسته‌بندی‌شده. مقادیر «{{ $deviceLabel }}» عمداً جدا از اندازههای دیگر ذخیره میشوند و رنگ ماه نشان میدهد کدام تنظیم در حالت تاریک مقدار جداگانه دارد.
+        تمام تنظیم‌های ظاهری همین المان، دسته‌بندی‌شده. مقادیر «{{ $deviceLabel }}» عمداً جدا از اندازه‌های دیگر ذخیره می‌شوند. برای هر تنظیم می‌توانید مقدار روشن و تاریک جدا داشته باشید.
     </p>
+
+    <div class="rounded-xl border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-800/60">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="min-w-0 flex-1">
+                <p class="text-[11px] font-extrabold text-slate-700 dark:text-slate-200"><i class="far fa-adjust me-1 text-brand-500"></i>حالت رنگ</p>
+                <p class="text-[10px] leading-4 text-slate-500">مقدار روشن و تاریک هر تنظیم جدا ذخیره می‌شود.</p>
+            </div>
+            <div class="inline-flex shrink-0 rounded-lg border border-slate-200 bg-slate-100 p-0.5 dark:border-slate-700 dark:bg-slate-900" role="group" aria-label="انتخاب حالت رنگ برای ویرایش">
+                <button type="button" wire:click="setStyleMode('light')" @click="$dispatch('pb-preview-dark', { dark: false })"
+                        aria-pressed="{{ $isDarkMode ? 'false' : 'true' }}"
+                        class="flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-bold transition-colors {{ $isDarkMode ? 'text-slate-500 hover:text-brand-600 dark:text-slate-400 dark:hover:text-brand-300' : 'bg-white text-brand-600 shadow dark:bg-slate-800 dark:text-brand-300' }}">
+                    <i class="far fa-sun text-[9px]"></i>روشن
+                </button>
+                <button type="button" wire:click="setStyleMode('dark')" @click="$dispatch('pb-preview-dark', { dark: true })"
+                        aria-pressed="{{ $isDarkMode ? 'true' : 'false' }}"
+                        class="flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-bold transition-colors {{ $isDarkMode ? 'bg-slate-900 text-white shadow dark:bg-slate-950' : 'text-slate-500 hover:text-brand-600 dark:text-slate-400 dark:hover:text-brand-300' }}">
+                    <i class="far fa-moon text-[9px]"></i>تاریک
+                </button>
+            </div>
+        </div>
+    </div>
 
     @foreach ($catalog->groups() as $group)
         @php
@@ -61,24 +83,22 @@
                         $lightValue = (string) ($light['value'] ?? '');
                         $darkCurrentValue = (string) ($darkValue['value'] ?? '');
                         $hasAny = $light !== null || $darkValue !== null;
+                        $activeValue = $isDarkMode ? $darkCurrentValue : $lightValue;
                         $defaultUnit = $scaleUnit($definition);
                         $lightUnit = (string) ($light['unit'] ?? '');
+                        $activeUnit = $isDarkMode ? (string) ($darkValue['unit'] ?? '') : $lightUnit;
                         $options = $kind !== 'color' ? $catalog->options($key) : [];
                         $call = fn (string $mode): string => "setStyleValue('".$selected."', '".$key."', '".$device."', '".$mode."', ";
                     @endphp
                     <div class="rounded-lg border border-slate-100 bg-slate-50/60 p-1.5 dark:border-slate-700/60 dark:bg-slate-900/40 {{ $hasAny ? 'ring-1 ring-brand-200 dark:ring-brand-500/30' : '' }}">
-                        <input type="checkbox" id="dark-{{ $selected }}-{{ $key }}" class="peer sr-only" aria-label="مقدار جداگانه برای حالت تاریک {{ $definition['label'] }}" {{ $darkValue !== null ? 'checked' : '' }}>
-                        <div class="flex items-center gap-1.5 peer-checked:text-brand-600 dark:peer-checked:text-brand-300 peer-checked:[&_.moon]:hidden peer-checked:[&_.sun]:inline-block">
+                        <div class="flex items-center gap-1.5">
                             <span class="min-w-0 flex-1 truncate text-[11px] font-bold text-slate-600 dark:text-slate-300" title="{{ $definition['label'] }}">{{ $definition['label'] }}</span>
-                            @if ($hasAny)
-                                <span class="size-1.5 rounded-full bg-brand-500"></span>
+                            @if ($darkValue !== null)
+                                <span class="grid size-4 place-items-center rounded-full bg-brand-50 text-[8px] text-brand-600 dark:bg-brand-500/10 dark:text-brand-300"
+                                      title="این تنظیم مقدار جداگانه برای حالت تاریک دارد">
+                                    <i class="far fa-moon"></i>
+                                </span>
                             @endif
-                            <label for="dark-{{ $selected }}-{{ $key }}"
-                                   class="grid size-6 cursor-pointer place-items-center rounded text-slate-400 hover:text-brand-600 peer-checked:text-brand-500 dark:hover:text-brand-300"
-                                   title="مقدار جداگانه برای حالت تاریک">
-                                <i class="moon far fa-moon text-[10px]"></i>
-                                <i class="sun far fa-sun text-[10px] hidden"></i>
-                            </label>
                             @if ($hasAny)
                                 <button type="button" wire:click="clearStyleValue('{{ $selected }}', '{{ $key }}', '{{ $device }}')"
                                         class="grid size-6 cursor-pointer place-items-center rounded text-slate-400 hover:text-rose-600" title="حذف این تنظیم از {{ $deviceLabel }}">
@@ -87,22 +107,12 @@
                             @endif
                         </div>
 
-                        {{-- light-mode control --}}
-                        <div class="{{ $darkValue !== null ? 'hidden' : '' }} peer-checked:hidden mt-1">
+                        <div class="mt-1 {{ $isDarkMode ? 'rounded-md bg-slate-950/5 p-1 dark:bg-slate-950/30' : '' }}">
                             @include('page-builder::builder.partials.style-control', [
                                 'kind' => $kind, 'definition' => $definition, 'key' => $key,
-                                'value' => $lightValue, 'unit' => $lightUnit, 'defaultUnit' => $defaultUnit,
-                                'options' => $options, 'mode' => 'light', 'call' => $call,
-                                'selected' => $selected, 'device' => $device, 'catalog' => $catalog,
-                                'unitOptions' => $unitOptions,
-                            ])
-                        </div>
-                        {{-- dark-mode control --}}
-                        <div class="{{ $darkValue !== null ? '' : 'hidden' }} peer-checked:block mt-1 rounded-md bg-slate-950/5 p-1 dark:bg-slate-950/30">
-                            @include('page-builder::builder.partials.style-control', [
-                                'kind' => $kind, 'definition' => $definition, 'key' => $key,
-                                'value' => $darkCurrentValue, 'unit' => (string) ($darkValue['unit'] ?? ''), 'defaultUnit' => $defaultUnit,
-                                'options' => $options, 'mode' => 'dark', 'call' => $call,
+                                'value' => $activeValue, 'unit' => $activeUnit, 'defaultUnit' => $defaultUnit,
+                                'fallback' => $isDarkMode ? $lightValue : '',
+                                'options' => $options, 'mode' => $styleMode, 'call' => $call,
                                 'selected' => $selected, 'device' => $device, 'catalog' => $catalog,
                                 'unitOptions' => $unitOptions,
                             ])
