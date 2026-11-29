@@ -86,6 +86,51 @@ final class PageWidth
         return self::RANGES[self::validUnit($unit) ?? self::DEFAULT_UNIT];
     }
 
+    /**
+     * Device widths were copied from the page width by older builder previews.
+     * When every device still carries the same width, those values are inherited
+     * rather than real per-device choices and must not mask a page width change.
+     */
+    public static function inheritUniformDeviceWidths(array $settings): array
+    {
+        $devices = (array) ($settings['responsive'] ?? []);
+        $widths = [];
+
+        foreach ($devices as $device => $deviceSettings) {
+            if (! is_array($deviceSettings)) {
+                continue;
+            }
+
+            if (! array_key_exists('container_width', $deviceSettings)
+                || $deviceSettings['container_width'] === null
+                || $deviceSettings['container_width'] === '') {
+                unset($settings['responsive'][$device]['container_unit']);
+                continue;
+            }
+
+            $widths[$device] = self::parse(
+                $deviceSettings['container_width'],
+                $deviceSettings['container_unit'] ?? null
+            );
+        }
+
+        $valid = array_filter($widths);
+        $explicit = array_filter(
+            $devices,
+            static fn (mixed $deviceSettings): bool => is_array($deviceSettings) && ! empty($deviceSettings['container_override'])
+        );
+
+        if ($explicit !== [] || count($valid) < 2 || count(array_unique($valid, SORT_REGULAR)) !== 1) {
+            return $settings;
+        }
+
+        foreach (array_keys($valid) as $device) {
+            unset($settings['responsive'][$device]['container_width'], $settings['responsive'][$device]['container_unit']);
+        }
+
+        return $settings;
+    }
+
     private static function parts(mixed $value): ?array
     {
         if (is_int($value) || is_float($value)) {

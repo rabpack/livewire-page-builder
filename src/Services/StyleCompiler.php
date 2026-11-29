@@ -115,7 +115,9 @@ final class StyleCompiler
             }
         }
 
-        $declarations[] = '--pb-container:'.$this->pageWidth($settings);
+        $container = $this->pageWidth($settings);
+        $declarations[] = '--pb-container:'.$container;
+        $declarations[] = '--pb-container-gutter:'.$this->containerGutter($container);
 
         if (isset($settings['radius']) && is_numeric($settings['radius'])) {
             $declarations[] = '--pb-radius:'.$this->length((float) $settings['radius'], 'radius');
@@ -129,9 +131,10 @@ final class StyleCompiler
         // Public pages escape the site layout's <main> width entirely. The page
         // itself becomes viewport-wide and each top-level block is constrained
         // to the selected page width, unless that block opts into full width.
+        $settings = PageWidth::inheritUniformDeviceWidths($settings);
         $css = '.pb-page-public{max-width:none;width:100vw;margin-inline:calc(50% - 50vw)}'
             .'.pb-page-public .pb-page-body{width:100%;max-width:none;margin:0;padding-inline:0}'
-            .'.pb-page-public .pb-page-body > .pb-block{width:min(calc(100% - 2rem),var(--pb-container,1200px));margin-inline:auto}'
+            .'.pb-page-public .pb-page-body > .pb-block{width:min(calc(100% - var(--pb-container-gutter,2rem)),var(--pb-container,1200px));margin-inline:auto}'
             .'.pb-page-public .pb-page-body > .pb-block.pb-block-full{width:100%;max-width:none;margin-inline:0}'
             .'.pb-page{'.$this->important($this->pageVariables($settings, 'desktop')).'}';
         $queries = [
@@ -177,6 +180,15 @@ final class StyleCompiler
             $classes .= ' '.preg_replace('/[^a-zA-Z0-9_\-\s:\[\]\/]/', '', $settings['classes']);
         }
         return trim($classes);
+    }
+
+    /**
+     * Percent and viewport widths should reach the exact requested edge; px and
+     * rem widths keep the small safety gutter that prevents mobile clipping.
+     */
+    private function containerGutter(string $container): string
+    {
+        return str_ends_with($container, 'vw') || str_ends_with($container, '%') ? '0px' : '2rem';
     }
 
     private function important(string $declarations): string

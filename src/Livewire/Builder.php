@@ -78,6 +78,8 @@ class Builder extends Component
         $storedSettings = (array) data_get($page, 'settings', []);
         $this->pageSettings = array_merge($this->pageSettings, $storedSettings);
         $this->normalizePageWidthUnits($storedSettings);
+        $this->pageSettings = PageWidth::inheritUniformDeviceWidths($this->pageSettings);
+        $this->inheritPageWidthUnits();
         if (! array_key_exists('container_mode', $storedSettings)) {
             // Older documents only had container_width, so keep them custom.
             $this->pageSettings['container_mode'] = PageWidth::isValid(
@@ -136,6 +138,17 @@ class Builder extends Component
         }
     }
 
+    private function inheritPageWidthUnits(): void
+    {
+        $unit = (string) ($this->pageSettings['container_unit'] ?? PageWidth::DEFAULT_UNIT);
+
+        foreach (array_keys((array) ($this->pageSettings['responsive'] ?? [])) as $device) {
+            if (! Arr::has($this->pageSettings, 'responsive.'.$device.'.container_width')) {
+                data_set($this->pageSettings, 'responsive.'.$device.'.container_unit', $unit);
+            }
+        }
+    }
+
     private function normalizePageWidthAt(string $prefix, bool $unitWasStored): void
     {
         $parsed = PageWidth::parse(
@@ -171,6 +184,24 @@ class Builder extends Component
         $this->addError($widthKey, PageWidth::INVALID_MESSAGE);
 
         return false;
+    }
+
+    private function markExplicitPageWidths(): void
+    {
+        foreach ((array) ($this->pageSettings['responsive'] ?? []) as $device => $settings) {
+            if (! is_array($settings)) {
+                continue;
+            }
+
+            $width = $settings['container_width'] ?? null;
+
+            if ($width === null || $width === '') {
+                unset($this->pageSettings['responsive'][$device]['container_override']);
+                continue;
+            }
+
+            $this->pageSettings['responsive'][$device]['container_override'] = true;
+        }
     }
 
     private function validatePageWidthPairs(): void
@@ -235,6 +266,8 @@ class Builder extends Component
         $revisionSettings = (array) ($revision->settings ?? []);
         $this->pageSettings = array_merge($this->pageSettings, $revisionSettings);
         $this->normalizePageWidthUnits($revisionSettings);
+        $this->pageSettings = PageWidth::inheritUniformDeviceWidths($this->pageSettings);
+        $this->inheritPageWidthUnits();
         $this->selected = count($this->document) ? '0' : null;
         $this->activeParent = '';
         $this->syncAllGrids();
@@ -285,6 +318,16 @@ class Builder extends Component
             if (in_array($settingKey, ['container_width', 'container_unit'], true) && ! $this->widthPairIsValid($name)) {
                 return;
             }
+        }
+
+        if (str_starts_with($name, 'pageSettings.') && str_contains($name, '.responsive.') && in_array($settingKey, ['container_width', 'container_unit'], true)) {
+            $prefix = substr($name, 0, (int) strrpos($name, '.'));
+            $width = data_get($this->pageSettings, $prefix.'.container_width');
+            data_set($this->pageSettings, $prefix.'.container_override', $width !== null && $width !== '');
+        }
+
+        if (in_array($name, ['pageSettings.container_width', 'pageSettings.container_unit'], true)) {
+            $this->inheritPageWidthUnits();
         }
 
         $this->persistPage();
@@ -582,7 +625,7 @@ class Builder extends Component
         }
 
         foreach (array_keys($this->pageSettings) as $key) {
-            if (in_array($key, ['responsive', 'container_mode'], true)) {
+            if (in_array($key, ['responsive', 'container_mode', 'container_width'], true)) {
                 continue;
             }
             $override = 'responsive.'.$device.'.'.$key;
@@ -1285,6 +1328,7 @@ class Builder extends Component
     {
         $this->validate($this->pageSettingRules());
         $this->validatePageWidthPairs();
+        $this->markExplicitPageWidths();
         $this->persistPage();
         Toaster::success('تغییرات صفحه با موفقیت ذخیره شد.');
     }
