@@ -48,6 +48,10 @@ return [
         ['class' => 'fas fa-info-circle', 'label' => 'اطلاعات'],
         ['class' => 'fas fa-arrow-right', 'label' => 'فلش راست'],
         ['class' => 'fas fa-arrow-left', 'label' => 'فلش چپ'],
+        ['class' => 'fas fa-chevron-right', 'label' => 'فلش کوچک راست'],
+        ['class' => 'fas fa-chevron-left', 'label' => 'فلش کوچک چپ'],
+        ['class' => 'fas fa-chevron-up', 'label' => 'فلش کوچک بالا'],
+        ['class' => 'fas fa-chevron-down', 'label' => 'فلش کوچک پایین'],
         ['class' => 'fas fa-ellipsis-h', 'label' => 'بیشتر'],
     ],
     'regular' => [

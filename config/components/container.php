@@ -17,7 +17,6 @@ $containerFields = Fields::merge(
             'figure' => 'figure — تصویر',
             'form' => 'form — فرم',
         ], 'div', 'content'),
-        'html_id' => Fields::text('شناسه HTML (برای لنگر و سئو)', '', 'content'),
         'aria_label' => Fields::text('برچسب دسترس‌پذیری (aria-label)', '', 'content'),
         'background_image' => Fields::files('تصویر پس‌زمینه', [], 'content'),
     ],

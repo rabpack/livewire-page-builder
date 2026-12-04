@@ -10,3 +10,7 @@ Route::get('/page-builder/preview', PreviewController::class)
 Route::get('/page-builder/submissions', config('page-builder.submissions.component', \Elearnac\PageBuilder\Livewire\Submissions::class))
     ->middleware(config('page-builder.submissions.middleware', ['web', 'auth']))
     ->name('page-builder.submissions');
+
+Route::get('/page-builder/forms/{form}/submissions/export', \Elearnac\PageBuilder\Http\Controllers\FormSubmissionExportController::class)
+    ->middleware(config('page-builder.submissions.middleware', ['web', 'auth']))
+    ->name('page-builder.form-submissions.export');

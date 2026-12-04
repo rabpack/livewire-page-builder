@@ -17,6 +17,7 @@ class PageBuilderServiceProvider extends ServiceProvider
         $this->app->singleton(\Elearnac\PageBuilder\Services\FieldPresentation::class);
         $this->app->singleton(\Elearnac\PageBuilder\Services\StyleCompiler::class);
         $this->app->singleton(\Elearnac\PageBuilder\Services\DynamicData::class);
+        $this->app->singleton(\Elearnac\PageBuilder\Services\AccessGate::class);
     }
 
     public function boot(): void
@@ -34,6 +35,8 @@ class PageBuilderServiceProvider extends ServiceProvider
         Livewire::component('page-builder.renderer', \Elearnac\PageBuilder\Livewire\Renderer::class);
         Livewire::component('elearnac.page-builder.livewire.renderer', \Elearnac\PageBuilder\Livewire\Renderer::class);
         Livewire::component('page-builder.submissions', \Elearnac\PageBuilder\Livewire\Submissions::class);
+        Livewire::component('page-builder.component.form', \Elearnac\PageBuilder\Livewire\Components\FormBlock::class);
+        Livewire::component('page-builder.upload', \Elearnac\PageBuilder\Livewire\Components\UploadField::class);
 
         foreach (config('page-builder.components', []) as $key => $component) {
             Livewire::component('page-builder.component.'.$key, $component['class']);

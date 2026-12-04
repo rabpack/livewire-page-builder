@@ -60,7 +60,7 @@
                    class="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pe-2 ps-7 text-[11px] outline-none focus:border-brand-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
         </div>
 
-        <div class="grid max-h-56 grid-cols-6 gap-1 overflow-y-auto pe-1 sm:grid-cols-8">
+        <div wire:ignore class="grid max-h-56 grid-cols-6 gap-1 overflow-y-auto pe-1 sm:grid-cols-8">
             <template x-for="icon in filteredIcons" :key="icon.class">
                 <button type="button" @click="current = icon.class; $wire.set('{{ $fieldPath }}', icon.class)"
                         :title="icon.label + ' — ' + icon.class"

@@ -181,6 +181,16 @@ final class Fields
         ];
     }
 
+    public static function htmlId(): array
+    {
+        return ['type' => 'text', 'label' => 'شناسه HTML (id)', 'default' => '', 'section' => 'content', 'base_only' => true];
+    }
+
+    public static function customClass(): array
+    {
+        return ['type' => 'text', 'label' => 'کلاس سفارشی (جداکننده: فاصله)', 'default' => '', 'section' => 'style', 'base_only' => true];
+    }
+
     public static function merge(array ...$groups): array
     {
         return array_merge(...$groups);

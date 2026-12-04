@@ -5,14 +5,13 @@
         $tag = 'div';
     }
 
-    $htmlId = trim((string) $setting('html_id', ''));
     $ariaLabel = trim((string) $setting('aria_label', ''));
     // Tailwind classes on the tag come only from the visual styles list.
     $classes = app(\Elearnac\PageBuilder\Support\TailwindCatalog::class)->classes($settings);
 @endphp
 <{{ $tag }}
-    @if ($htmlId !== '') id="{{ $htmlId }}" @endif
     @if ($ariaLabel !== '') aria-label="{{ $ariaLabel }}" @endif
+    @if ($tag === 'form') onsubmit="event.preventDefault()" @endif
     @if ($classes !== '') class="{{ $classes }}" @endif>
     @include('page-builder::components.partials.children', [
         'children' => $children,

@@ -68,6 +68,10 @@ final class ResponsiveStyles
             }
 
             $css .= $this->visibilityCss((array) ($block['children'] ?? []), $path.'.children');
+
+            if ($block['type'] === 'dynamic-slider') {
+                $css .= $this->visibilityCss((array) data_get($block, 'settings.card', []), $path.'.settings.card');
+            }
         }
 
         return $css;
@@ -85,6 +89,10 @@ final class ResponsiveStyles
             $path = $prefix === '' ? (string) $index : $prefix.'.'.$index;
             $blocks[$path] = (array) ($block['settings'] ?? []);
             $blocks += $this->blocks((array) ($block['children'] ?? []), $path.'.children');
+
+            if ($block['type'] === 'dynamic-slider') {
+                $blocks += $this->blocks((array) data_get($block, 'settings.card', []), $path.'.settings.card');
+            }
         }
 
         return $blocks;

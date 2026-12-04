@@ -16,6 +16,24 @@
 .dark .pb-button{background:var(--pb-accent-dark);color:#04121c}
 .pb-chip{display:inline-flex;align-items:center;gap:.25rem;border-radius:999px;background:rgba(24,183,165,.12);color:#0f766e;font-size:.7rem;font-weight:700;padding:.2rem .55rem}
 .dark .pb-chip{background:rgba(34,211,238,.14);color:#67e8f9}
+.pb-alert{--pb-alert-bg:#eff6ff;--pb-alert-border:#bfdbfe;--pb-alert-text:#1e3a8a;--pb-alert-icon:#2563eb;display:flex;align-items:flex-start;gap:.85rem;border:1px solid var(--pb-alert-border);border-radius:var(--pb-radius);background:var(--pb-alert-bg);color:var(--pb-alert-text);padding:var(--pb-padding);font-family:var(--pb-font);font-size:.9rem;line-height:1.8;overflow-wrap:anywhere}
+.pb-alert-icon{flex:none;color:var(--pb-alert-icon);font-size:1.15rem;line-height:1.6;margin-top:.05rem}
+.pb-alert-content{flex:1;min-width:0}
+.pb-alert-title{font-weight:800;line-height:1.7}
+.pb-alert-body{font-size:.86rem;line-height:1.9;opacity:.95}
+.pb-alert-title+.pb-alert-body{margin-top:.15rem}
+.pb-alert-info{--pb-alert-bg:#eff6ff;--pb-alert-border:#bfdbfe;--pb-alert-text:#1e3a8a;--pb-alert-icon:#2563eb}
+.pb-alert-success{--pb-alert-bg:#ecfdf5;--pb-alert-border:#a7f3d0;--pb-alert-text:#064e3b;--pb-alert-icon:#059669}
+.pb-alert-warning{--pb-alert-bg:#fffbeb;--pb-alert-border:#fde68a;--pb-alert-text:#78350f;--pb-alert-icon:#d97706}
+.pb-alert-danger{--pb-alert-bg:#fff1f2;--pb-alert-border:#fecdd3;--pb-alert-text:#881337;--pb-alert-icon:#e11d48}
+.pb-alert-primary{--pb-alert-bg:#f0fdfa;--pb-alert-border:#99f6e4;--pb-alert-text:#134e4a;--pb-alert-icon:#0d9488}
+.pb-alert-secondary{--pb-alert-bg:#f8fafc;--pb-alert-border:#e2e8f0;--pb-alert-text:#1e293b;--pb-alert-icon:#475569}
+.dark .pb-alert-info{--pb-alert-bg:#172554;--pb-alert-border:#1e40af;--pb-alert-text:#dbeafe;--pb-alert-icon:#60a5fa}
+.dark .pb-alert-success{--pb-alert-bg:#022c22;--pb-alert-border:#065f46;--pb-alert-text:#d1fae5;--pb-alert-icon:#34d399}
+.dark .pb-alert-warning{--pb-alert-bg:#451a03;--pb-alert-border:#92400e;--pb-alert-text:#fef3c7;--pb-alert-icon:#fbbf24}
+.dark .pb-alert-danger{--pb-alert-bg:#4c0519;--pb-alert-border:#9f1239;--pb-alert-text:#ffe4e6;--pb-alert-icon:#fb7185}
+.dark .pb-alert-primary{--pb-alert-bg:#042f2e;--pb-alert-border:#115e59;--pb-alert-text:#ccfbf1;--pb-alert-icon:#2dd4bf}
+.dark .pb-alert-secondary{--pb-alert-bg:#0f172a;--pb-alert-border:#334155;--pb-alert-text:#e2e8f0;--pb-alert-icon:#94a3b8}
 .pb-layout{display:flex;flex-direction:column;width:var(--pb-width,auto);height:var(--pb-height,auto);min-height:var(--pb-min-height,0);background:var(--pb-bg,transparent);border:var(--pb-border-width,0px) solid var(--pb-border,transparent);border-radius:var(--pb-radius,0px);padding:var(--pb-padding,0px);color:inherit;justify-content:var(--pb-justify,flex-start);align-items:var(--pb-items,stretch);gap:var(--pb-gap,16px);font-family:var(--pb-font)}
 .dark .pb-layout{background:var(--pb-bg-dark,var(--pb-bg,transparent));border-color:var(--pb-border-dark,#334155);color:var(--pb-color-dark,inherit)}
 .pb-layout > .pb-grid{flex:1}
@@ -49,4 +67,20 @@
 .pb-dropzone-edge::before{content:'';width:3px;border-radius:2px;background:transparent;transition:background .15s ease,height .15s ease;height:100%}
 .pb-dropzone-edge:hover{background:rgba(24,183,165,.08)}
 .pb-dropzone-edge:hover::before{background:#18b7a5}
+/* Free canvas: the board is a relative box whose children are absolute, so an
+   element may sit anywhere — inside, above/below, or beside the board. */
+.pb-free-canvas-shell{position:relative}
+/* While editing, the shell grows a halo around the board (negative margin keeps
+   the board itself the same width) so a block can be dropped beside, above or
+   below the board and lands at the release point — including coordinates below
+   0% or above 100%. */
+.pb-free-canvas-shell-editable{padding:1.75rem;margin:-1.75rem;border-radius:12px;transition:background .15s ease}
+.pb-free-canvas-shell-editable.pb-drop-active{background:rgba(24,183,165,.1);box-shadow:inset 0 0 0 1px rgba(24,183,165,.45)}
+/* The builder preview frame clips at the simulated page width. A free canvas
+   must still show items placed beside/above/below the board, so the frame opens
+   up as soon as the page contains a free-canvas item. */
+[data-page-builder-preview]:has(.pb-free-item){overflow:visible}
+[data-page-builder-preview] .pb-free-canvas{outline:1px dashed rgba(24,183,165,.55);outline-offset:-1px;background-image:radial-gradient(rgba(24,183,165,.25) 1px,transparent 1px);background-size:22px 22px}
+[data-page-builder-preview] .pb-free-canvas-shell-editable{background:rgba(24,183,165,.04)}
+[data-page-builder-preview] .pb-free-canvas.pb-drop-active{background-color:rgba(24,183,165,.08);outline-color:#0d9488}
 </style>

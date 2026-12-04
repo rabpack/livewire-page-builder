@@ -2,6 +2,7 @@
 
 namespace Elearnac\PageBuilder\Livewire;
 
+use Elearnac\PageBuilder\Support\FormSchema;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
@@ -14,12 +15,19 @@ use Livewire\Component;
 use Masmerise\Toaster\Toaster;
 use Elearnac\PageBuilder\ComponentRegistry;
 use Elearnac\PageBuilder\Models\BuilderPage;
+use Elearnac\PageBuilder\Services\AssetStorage;
 use Elearnac\PageBuilder\Services\DocumentTree;
 use Elearnac\PageBuilder\Services\FieldPresentation;
 use Elearnac\PageBuilder\Services\FontRegistry;
 use Elearnac\PageBuilder\Services\RevisionService;
+use Elearnac\PageBuilder\Services\SliderSourceCatalog;
+use Elearnac\PageBuilder\Services\UndoStack;
 use Elearnac\PageBuilder\Support\DesignTokens;
+use Elearnac\PageBuilder\Support\FormFieldCatalog;
+use Elearnac\PageBuilder\Support\FreeCanvas;
 use Elearnac\PageBuilder\Support\PageWidth;
+use Elearnac\PageBuilder\Support\SliderCardElements;
+use Elearnac\PageBuilder\Support\SliderCardPresets;
 use Elearnac\PageBuilder\Support\TailwindCatalog;
 
 #[Layout('page-builder::layouts.builder')]
@@ -58,8 +66,6 @@ class Builder extends Component
     public string $styleMode = 'light';
     public ?string $savedAt = null;
     public int $previewVersion = 0;
-    public array $history = [];
-    public int $historyIndex = -1;
     public array $clipboard = [];
     public string $importText = '';
     public string $exportText = '';
@@ -247,6 +253,7 @@ class Builder extends Component
 
     public function saveRevision(): void
     {
+        $this->authorizeUpdate();
         $this->validate(['revisionLabel' => 'nullable|string|max:120']);
         $label = trim($this->revisionLabel);
         $label = $label !== '' ? $label : 'نسخه '.now()->format('Y/m/d H:i');
@@ -278,6 +285,7 @@ class Builder extends Component
 
     public function deleteRevision(string $id): void
     {
+        $this->authorizeUpdate();
         $revision = $this->ownedRevision($id);
         if (! $revision) {
             Toaster::error('نسخه مورد نظر یافت نشد.');
@@ -294,8 +302,9 @@ class Builder extends Component
             ->firstWhere('id', (int) $id);
     }
 
-    public function updated(string $name): void
+    public function updated(string $name, mixed $value = null): void
     {
+        $this->coerceNumericAppearance($name, $value);
         $this->savedAt = null;
         $this->syncChangedGrid($name);
 
@@ -331,26 +340,24 @@ class Builder extends Component
             $this->inheritPageWidthUnits();
         }
 
+        $this->normalizeSwiperCompatibility($name);
         $this->persistPage();
     }
 
     private function pushHistory(): void
     {
-        $this->history = array_slice($this->history, 0, $this->historyIndex + 1);
-        $this->history[] = $this->document;
-        if (count($this->history) > 30) {
-            array_shift($this->history);
-        }
-        $this->historyIndex = count($this->history) - 1;
+        $this->undoStack()->push($this->pageId, $this->document);
     }
 
     public function undo(): void
     {
-        if ($this->historyIndex <= 0) {
+        $entry = $this->undoStack()->restore($this->pageId, -1);
+
+        if ($entry === null) {
             return;
         }
-        $this->historyIndex--;
-        $this->document = $this->history[$this->historyIndex];
+
+        $this->document = $entry;
         $this->selected = count($this->document) ? '0' : null;
         $this->activeParent = '';
         $this->persistPage();
@@ -358,11 +365,13 @@ class Builder extends Component
 
     public function redo(): void
     {
-        if ($this->historyIndex >= count($this->history) - 1) {
+        $entry = $this->undoStack()->restore($this->pageId, 1);
+
+        if ($entry === null) {
             return;
         }
-        $this->historyIndex++;
-        $this->document = $this->history[$this->historyIndex];
+
+        $this->document = $entry;
         $this->selected = count($this->document) ? '0' : null;
         $this->activeParent = '';
         $this->persistPage();
@@ -370,20 +379,21 @@ class Builder extends Component
 
     private function commitHistory(): void
     {
-        if (($this->history[$this->historyIndex] ?? null) === $this->document) {
-            return;
-        }
+        $this->undoStack()->commit($this->pageId, $this->document);
+    }
 
-        $this->history = array_slice($this->history, 0, $this->historyIndex + 1);
-        $this->history[] = $this->document;
-        if (count($this->history) > 30) {
-            array_shift($this->history);
-        }
-        $this->historyIndex = count($this->history) - 1;
+    /**
+     * The undo stack is server state: sending it to the browser would put
+     * thirty copies of the document into every Livewire response.
+     */
+    private function undoStack(): UndoStack
+    {
+        return app(UndoStack::class);
     }
 
     private function persistPage(): void
     {
+        $this->authorizeUpdate();
         $this->commitHistory();
 
         if (! $this->pageId) {
@@ -404,6 +414,16 @@ class Builder extends Component
         $this->previewVersion++;
     }
 
+    private function authorizeUpdate(): void
+    {
+        $permission = (string) config('page-builder.update_permission', 'page update');
+
+        abort_unless(
+            auth()->check() && ($permission === '' || auth()->user()->can($permission)),
+            403
+        );
+    }
+
     private function makeBlock(string $type, array $overrides = []): ?array
     {
         $definition = $this->registry()->get($type);
@@ -419,11 +439,178 @@ class Builder extends Component
             'devices' => ['desktop' => true, 'tablet' => true, 'mobile' => true, 'wide' => true],
         ];
 
+        if ($type === 'input') {
+            $this->initializeInputBlock($block);
+        }
+
         if (in_array($type, self::GRID_TYPES, true)) {
             $block['children'] = $this->gridSlots((int) ($block['settings']['columns'] ?? 3));
         }
 
         return $block;
+    }
+
+    /**
+     * A standalone form field needs a name nobody else in the document uses
+     * (it becomes the submission key) and a readable label in the tree.
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function initializeInputBlock(array &$block): void
+    {
+        $fieldType = (string) ($block['settings']['type'] ?? 'text');
+
+        if (! isset(FormFieldCatalog::types()[$fieldType])) {
+            $fieldType = 'text';
+        }
+
+        // The catalog knows what a usable field of this type looks like
+        // (sample options, slider bounds, a readable label).
+        $block['settings'] = array_replace(FormFieldCatalog::defaults($fieldType), $block['settings'], ['type' => $fieldType]);
+        $block['settings']['name'] = $this->uniqueInputName($this->inputNameBase($fieldType));
+        $block['label'] = FormFieldCatalog::label($fieldType);
+    }
+
+    private function inputNameBase(string $fieldType): string
+    {
+        $base = strtolower(preg_replace('/[^a-zA-Z0-9]+/', '_', $fieldType));
+
+        return trim($base, '_') !== '' ? trim($base, '_') : 'field';
+    }
+
+    /**
+     * A name that no input block and no form field in the document uses yet.
+     */
+    private function uniqueInputName(string $base): string
+    {
+        $taken = $this->takenFieldNames();
+        $candidate = $base;
+        $counter = 2;
+
+        while (in_array($candidate, $taken, true)) {
+            $candidate = $base.'_'.$counter++;
+        }
+
+        return $candidate;
+    }
+
+    /**
+     * Every field name already present in the document: standalone inputs and
+     * the fields configured inside a form.
+     *
+     * @return array<int, string>
+     */
+    private function takenFieldNames(): array
+    {
+        $taken = [];
+
+        $walk = function (array $blocks) use (&$walk, &$taken): void {
+            foreach ($blocks as $block) {
+                if (! is_array($block)) {
+                    continue;
+                }
+
+                $type = (string) ($block['type'] ?? '');
+
+                if ($type === 'input') {
+                    $name = trim((string) data_get($block, 'settings.name', ''));
+
+                    if ($name !== '') {
+                        $taken[] = $name;
+                    }
+                }
+
+                if ($type === 'form') {
+                    foreach ((array) data_get($block, 'settings.fields', []) as $field) {
+                        $name = trim((string) ($field['name'] ?? ''));
+
+                        if ($name !== '') {
+                            $taken[] = $name;
+                        }
+                    }
+                }
+
+                $walk((array) ($block['children'] ?? []));
+            }
+        };
+
+        $walk($this->document);
+
+        return array_values(array_unique($taken));
+    }
+
+    /**
+     * Input blocks copied by «کپی المان» must not keep the name of the original.
+     */
+    private function refreshDuplicatedInputNames(string $path): void
+    {
+        foreach ($this->inputPathsUnder($path) as $inputPath) {
+            $name = trim((string) $this->tree()->value($this->document, $inputPath.'.settings.name', ''));
+
+            if ($name === '') {
+                continue;
+            }
+
+            $this->tree()->setValue($this->document, $inputPath.'.settings.name', $this->uniqueInputName($name));
+        }
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function inputPathsUnder(string $path): array
+    {
+        $node = $this->tree()->get($this->document, $path);
+        $paths = [];
+
+        if ($node === null) {
+            return $paths;
+        }
+
+        if (($node['type'] ?? '') === 'input') {
+            $paths[] = $path;
+        }
+
+        $walk = function (array $blocks, string $prefix) use (&$walk, &$paths): void {
+            foreach ($blocks as $index => $block) {
+                if (! is_array($block)) {
+                    continue;
+                }
+
+                $childPath = $prefix.'.'.$index;
+
+                if (($block['type'] ?? '') === 'input') {
+                    $paths[] = $childPath;
+                }
+
+                $walk((array) ($block['children'] ?? []), $childPath.'.children');
+            }
+        };
+
+        $walk((array) ($node['children'] ?? []), $path.'.children');
+
+        return $paths;
+    }
+
+    /**
+     * Palette payloads are "input:{fieldType}" so every field type can be
+     * dropped without adding a registry entry per type.
+     *
+     * @return array{0: string, 1: array<string, mixed>}
+     */
+    private function parseDroppableType(string $type): array
+    {
+        if (! str_starts_with($type, 'input:')) {
+            return [$type, []];
+        }
+
+        $fieldType = substr($type, strlen('input:'));
+
+        if (! isset(FormFieldCatalog::types()[$fieldType])) {
+            $fieldType = 'text';
+        }
+
+        return ['input', ['type' => $fieldType]];
     }
 
     private function gridSlots(int $columns): array
@@ -552,24 +739,161 @@ class Builder extends Component
         return app(DocumentTree::class);
     }
 
-    public function dropBlock(string $type, int $index, string $parent = ''): void
+    public function dropBlock(string $type, int $index, string $parent = '', ?array $position = null): void
     {
-        $this->pushHistory();
-        if (str_starts_with($type, 'move:')) {
-            $this->moveBlockTo(substr($type, 5), $parent, $index);
+        if ($this->sliderRootForCardPath($parent) !== null && ! str_starts_with($type, 'move:')) {
+            $this->addSliderCardElement($type, $parent, $index);
             return;
         }
 
-        $block = $this->makeBlock($type);
+        $this->pushHistory();
+        if (str_starts_with($type, 'move:')) {
+            $moving = substr($type, 5);
+
+            if ($position !== null) {
+                // Dropping an item on its own canvas only moves it: keeping the
+                // current index stops the layer list from shuffling each drag.
+                $this->placeCanvasChild($moving, $position);
+
+                if ((string) ($this->tree()->parent($moving) ?? '') === $parent) {
+                    $index = $this->tree()->index($moving);
+                }
+            }
+
+            $this->moveBlockTo($moving, $parent, $index);
+            return;
+        }
+
+        [$type, $overrides] = $this->parseDroppableType($type);
+        $block = $this->makeBlock($type, $overrides);
         if (! $block) {
             return;
         }
 
         $this->selected = $this->tree()->insert($this->document, $parent, $index, $block);
+        if ($position !== null) {
+            $this->placeCanvasChild($this->selected, $position);
+        }
         $this->activeParent = $this->canHaveChildren($type) ? $this->selected : $parent;
         $this->syncGridColumns($parent);
         $this->syncSelection();
         $this->persistPage();
+    }
+
+    /**
+     * Position controls of the selected free-canvas child: nudge by one unit,
+     * jump to a preset point, or go back to the top-start corner.
+     */
+    public function nudgeCanvasPosition(string $axis, float $delta): void
+    {
+        if (! $this->isCanvasChild($this->selected) || ! in_array($axis, ['x', 'y'], true)) {
+            return;
+        }
+
+        $position = FreeCanvas::position((array) $this->tree()->value($this->document, $this->selected.'.settings', []));
+        $position[$axis] += $delta;
+        $point = FreeCanvas::fromDrop($position['unit'], $position['x'], $position['y']);
+
+        $this->pushHistory();
+        $this->tree()->setValue($this->document, $this->selected.'.settings.canvas_x', $point['x']);
+        $this->tree()->setValue($this->document, $this->selected.'.settings.canvas_y', $point['y']);
+        $this->persistPage();
+    }
+
+    public function setCanvasPlacement(string $placement): void
+    {
+        $presets = [
+            'above' => ['canvas_y' => -100],
+            'below' => ['canvas_y' => 100],
+            'start' => ['canvas_x' => -100, 'canvas_y' => 0],
+            'end' => ['canvas_x' => 100, 'canvas_y' => 0],
+        ];
+
+        if (! isset($presets[$placement]) || ! $this->isCanvasChild($this->selected)) {
+            return;
+        }
+
+        $this->pushHistory();
+        $this->tree()->setValue($this->document, $this->selected.'.settings.canvas_unit', FreeCanvas::DEFAULT_UNIT);
+
+        foreach ($presets[$placement] as $key => $value) {
+            $this->tree()->setValue($this->document, $this->selected.'.settings.'.$key, $value);
+        }
+
+        $this->persistPage();
+    }
+
+    /**
+     * Persist the point a free-canvas child was dragged to in the preview.
+     *
+     * The pointer drag works with the unit the element already uses, so the
+     * stored numbers stay predictable (percentages for responsive boards,
+     * pixels for fine adjustments).
+     */
+    public function moveCanvasChild(string $path, float $x, float $y, string $unit = '%'): void
+    {
+        if (! $this->isCanvasChild($path)) {
+            return;
+        }
+
+        $point = FreeCanvas::fromDrop($unit, $x, $y);
+        $current = FreeCanvas::position((array) $this->tree()->value($this->document, $path.'.settings', []));
+
+        if ($current['unit'] === $point['unit'] && $current['x'] === $point['x'] && $current['y'] === $point['y']) {
+            return;
+        }
+
+        $this->pushHistory();
+        $this->placeCanvasChild($path, $point);
+        $this->selected = $path;
+        $this->activeParent = (string) ($this->tree()->parent($path) ?? '');
+        $this->syncSelection();
+        $this->persistPage();
+        $this->dispatch('pb-selected', path: $path);
+    }
+
+    public function resetCanvasPosition(): void
+    {
+        if (! $this->isCanvasChild($this->selected)) {
+            return;
+        }
+
+        $this->pushHistory();
+
+        foreach (FreeCanvas::DEFAULTS as $key => $value) {
+            $this->tree()->setValue($this->document, $this->selected.'.settings.'.$key, $value);
+        }
+
+        $this->persistPage();
+    }
+
+    /**
+     * Writes the drop point reported by a canvas board onto the child.
+     *
+     * @param  array<string, mixed>  $position
+     */
+    private function placeCanvasChild(string $path, array $position): void
+    {
+        if (! $this->isCanvasChild($path)) {
+            return;
+        }
+
+        $point = FreeCanvas::fromDrop($position['unit'] ?? FreeCanvas::DEFAULT_UNIT, $position['x'] ?? 0, $position['y'] ?? 0);
+
+        $this->tree()->setValue($this->document, $path.'.settings.canvas_unit', $point['unit']);
+        $this->tree()->setValue($this->document, $path.'.settings.canvas_x', $point['x']);
+        $this->tree()->setValue($this->document, $path.'.settings.canvas_y', $point['y']);
+    }
+
+    private function isCanvasChild(?string $path): bool
+    {
+        if ($path === null || $path === '') {
+            return false;
+        }
+
+        $parent = $this->tree()->parent($path);
+
+        return $parent !== null && $this->tree()->value($this->document, $parent.'.type') === 'canvas';
     }
 
     public function setFileKey(string $key): void
@@ -585,11 +909,63 @@ class Builder extends Component
         }
 
         $path = $this->selected.'.settings.';
-        if ($this->designDevice !== 'desktop') {
+        $field = $this->fileField($key);
+        if ($this->designDevice !== 'desktop' && empty($field['base_only'])) {
             $path .= 'responsive.'.$this->designDevice.'.';
         }
 
         return $path.$key;
+    }
+
+    private function fileField(string $key): ?array
+    {
+        if ($this->selected === null) {
+            return null;
+        }
+
+        $type = (string) $this->tree()->value($this->document, $this->selected.'.type');
+        $cardRoot = $this->sliderRootForCardPath($this->selected);
+        if ($cardRoot === null) {
+            $field = data_get($this->registry()->get($type), 'fields.'.$key);
+
+            return is_array($field) ? $field : null;
+        }
+
+        $source = (string) $this->tree()->value($this->document, $cardRoot.'.settings.source', 'manual');
+        $sourceFields = app(SliderSourceCatalog::class)->fields($source);
+        $options = array_map(fn (array $field): string => $field['label'], $sourceFields);
+        $types = array_map(fn (array $field): string => $field['type'], $sourceFields);
+        $settings = (array) $this->tree()->value($this->document, $this->selected.'.settings', []);
+        $fields = SliderCardElements::fields($type, $settings, $options, $types);
+
+        return isset($fields[$key]) && is_array($fields[$key]) ? $fields[$key] : null;
+    }
+
+    private function fileTarget(): ?array
+    {
+        if ($this->selected === null || ! $this->tree()->get($this->document, $this->selected)) {
+            return null;
+        }
+
+        if ($this->tree()->value($this->document, $this->selected.'.type') === 'dynamic-slider'
+            && preg_match('/^items_(\d+)_image$/', $this->fileKey, $matches)) {
+            $index = (int) $matches[1];
+            if (! is_array($this->tree()->value($this->document, $this->selected.'.settings.items.'.$index))) {
+                return null;
+            }
+
+            return ['path' => $this->selected.'.settings.items.'.$index.'.image', 'multiple' => false];
+        }
+
+        $field = $this->fileField($this->fileKey);
+        if (($field['type'] ?? '') !== 'files') {
+            return null;
+        }
+
+        return [
+            'path' => $this->fileSettingPath($this->fileKey),
+            'multiple' => (bool) ($field['multiple'] ?? false),
+        ];
     }
 
     public function setDevice(string $device): void
@@ -613,10 +989,13 @@ class Builder extends Component
             return;
         }
 
-        if ($this->selected) {
+        if ($this->selected && $this->sliderRootForCardPath($this->selected) === null) {
             $type = (string) data_get($this->document, $this->selected.'.type');
-            $fields = array_keys($this->registry()->get($type)['fields'] ?? []);
-            foreach ($fields as $key) {
+            $fields = (array) ($this->registry()->get($type)['fields'] ?? []);
+            foreach ($fields as $key => $field) {
+                if (! empty($field['base_only'])) {
+                    continue;
+                }
                 $base = $this->selected.'.settings.'.$key;
                 $override = $this->selected.'.settings.responsive.'.$device.'.'.$key;
                 if (! Arr::has($this->document, $override)) {
@@ -666,45 +1045,53 @@ class Builder extends Component
     {
         $payload = $data['payload'] ?? $data;
         $id = $payload['id'] ?? null;
+        $target = $this->fileTarget();
 
-        if (! is_numeric($id) || $this->selected === null || ! $this->tree()->get($this->document, $this->selected)) {
+        if (! is_numeric($id) || (int) $id < 1 || $target === null) {
             return;
         }
 
         $id = (int) $id;
-        $path = $this->filePath ?: $this->fileSettingPath($this->fileKey);
-        $this->tree()->setValue($this->document, $path, [$id]);
+        $images = $target['multiple']
+            ? array_values(array_filter((array) $this->tree()->value($this->document, $target['path'], []), 'is_numeric'))
+            : [];
+        if (! $target['multiple'] || ! in_array($id, array_map('intval', $images), true)) {
+            $images[] = $id;
+        }
+
+        $this->tree()->setValue($this->document, $target['path'], $target['multiple'] ? $images : [$id]);
         $this->persistPage();
     }
 
     #[On('pb-remove-file')]
     public function removeSelectedFile(int $id): void
     {
-        if ($this->selected === null) {
+        $target = $this->fileTarget();
+        if ($target === null) {
             return;
         }
 
-        $path = $this->filePath ?: $this->fileSettingPath($this->fileKey);
         $images = array_values(array_filter(
-            (array) $this->tree()->value($this->document, $path, []),
+            (array) $this->tree()->value($this->document, $target['path'], []),
             fn ($image) => (int) $image !== $id
         ));
-        $this->tree()->setValue($this->document, $path, $images);
+        $this->tree()->setValue($this->document, $target['path'], $images);
         $this->persistPage();
     }
 
     public function removeImage(int $index, ?string $key = null): void
     {
-        if ($this->selected === null) {
-            return;
-        }
         if ($key !== null) {
             $this->setFileKey($key);
         }
-        $path = $this->filePath ?: $this->fileSettingPath($this->fileKey);
-        $images = (array) $this->tree()->value($this->document, $path, []);
+        $target = $this->fileTarget();
+        if ($target === null) {
+            return;
+        }
+
+        $images = (array) $this->tree()->value($this->document, $target['path'], []);
         unset($images[$index]);
-        $this->tree()->setValue($this->document, $path, array_values($images));
+        $this->tree()->setValue($this->document, $target['path'], array_values($images));
         $this->persistPage();
     }
 
@@ -717,6 +1104,13 @@ class Builder extends Component
         $field = data_get($this->registry()->get($type), 'fields.'.$key, []);
         $item = [];
         foreach ((array) data_get($field, 'subfields', []) as $subfield => $fieldType) {
+            // A subfield is either a plain type string (legacy) or a full
+            // definition that carries its own default value.
+            if (is_array($fieldType)) {
+                $item[$subfield] = $fieldType['default'] ?? (($fieldType['type'] ?? 'text') === 'number' ? 0 : '');
+
+                continue;
+            }
             $item[$subfield] = $fieldType === 'number' ? 0 : '';
         }
         $path = $this->selected.'.settings.'.$key;
@@ -738,9 +1132,42 @@ class Builder extends Component
         $this->persistPage();
     }
 
-    public function addFormField(): void
+    public function setSliderItemImage(int $index): void
     {
-        $this->addRepeaterItem('fields');
+        if ($this->selected === null || $this->tree()->value($this->document, $this->selected.'.type') !== 'dynamic-slider') {
+            return;
+        }
+        if (! is_array($this->tree()->value($this->document, $this->selected.'.settings.items.'.$index))) {
+            return;
+        }
+
+        $this->fileKey = 'items_'.$index.'_image';
+        $this->filePath = $this->selected.'.settings.items.'.$index.'.image';
+        $this->dispatch('pb-open-file-manager');
+    }
+
+    public function removeSliderItemImage(int $index): void
+    {
+        if ($this->selected === null || $this->tree()->value($this->document, $this->selected.'.type') !== 'dynamic-slider') {
+            return;
+        }
+
+        $this->tree()->setValue($this->document, $this->selected.'.settings.items.'.$index.'.image', []);
+        $this->persistPage();
+    }
+
+    public function addFormField(string $type = 'text'): void
+    {
+        if ($this->selected === null) {
+            return;
+        }
+
+        $path = $this->selected.'.settings.fields';
+        $fields = array_values((array) $this->tree()->value($this->document, $path, []));
+        $fields[] = FormFieldCatalog::defaults($type, $this->uniqueFieldName('field_'.(count($fields) + 1), $fields, ''));
+        $this->tree()->setValue($this->document, $path, $fields);
+        $this->persistPage();
+        $this->dispatch('pb-form-field-added', index: count($fields) - 1);
     }
 
     public function removeFormField(int $index): void
@@ -748,20 +1175,307 @@ class Builder extends Component
         $this->removeRepeaterItem('fields', $index);
     }
 
+    public function duplicateFormField(int $index): void
+    {
+        $fields = $this->formFields();
+        if (! isset($fields[$index])) {
+            return;
+        }
+
+        $copy = $fields[$index];
+        $copy['label'] = trim((string) ($copy['label'] ?? '')).' (کپی)';
+        $copy['name'] = $this->uniqueFieldName((string) ($copy['name'] ?? 'field'), $fields);
+        $fields[] = $copy;
+        $this->storeFormFields($fields);
+    }
+
+    public function moveFormField(int $index, int $direction): void
+    {
+        $fields = $this->formFields();
+        $target = $index + ($direction < 0 ? -1 : 1);
+
+        if (! isset($fields[$index], $fields[$target])) {
+            return;
+        }
+
+        [$fields[$index], $fields[$target]] = [$fields[$target], $fields[$index]];
+        $this->storeFormFields($fields);
+    }
+
+    public function changeFormFieldType(int $index, string $type): void
+    {
+        $fields = $this->formFields();
+        if (! isset($fields[$index]) || ! array_key_exists($type, FormFieldCatalog::types())) {
+            return;
+        }
+
+        $current = $fields[$index];
+        $previousType = (string) ($current['type'] ?? 'text');
+        $field = FormFieldCatalog::defaults($type, (string) ($current['name'] ?? ''));
+
+        foreach (['name', 'required', 'disabled', 'readonly', 'width', 'help_text', 'placeholder', 'default_value'] as $keep) {
+            if (array_key_exists($keep, $current)) {
+                $field[$keep] = $current[$keep];
+            }
+        }
+
+        $modifiedLabel = trim((string) ($current['label'] ?? '')) !== ''
+            && trim((string) $current['label']) !== FormFieldCatalog::label($previousType);
+
+        if ($modifiedLabel) {
+            $field['label'] = $current['label'];
+        }
+
+        if (FormFieldCatalog::isChoice($type) && ! empty($current['options'])) {
+            $field['options'] = $current['options'];
+        }
+
+        $fields[$index] = $field;
+        $this->storeFormFields($fields);
+    }
+
+    public function addFormOption(int $index): void
+    {
+        $fields = $this->formFields();
+        if (! isset($fields[$index])) {
+            return;
+        }
+
+        $options = array_values((array) ($fields[$index]['options'] ?? []));
+        $number = count($options) + 1;
+        $options[] = [
+            'value' => $this->uniqueOptionValue('option_'.$number, $options),
+            'label' => 'گزینه '.$number,
+            'selected' => false,
+            'disabled' => false,
+        ];
+        $fields[$index]['options'] = $options;
+        $this->storeFormFields($fields);
+    }
+
+    public function removeFormOption(int $index, int $optionIndex): void
+    {
+        $fields = $this->formFields();
+        if (! isset($fields[$index])) {
+            return;
+        }
+
+        $options = array_values((array) ($fields[$index]['options'] ?? []));
+        unset($options[$optionIndex]);
+        $fields[$index]['options'] = array_values($options);
+        $this->storeFormFields($fields);
+    }
+
+    public function clearFormFields(): void
+    {
+        $this->storeFormFields([]);
+    }
+
+    public function resetFormFieldStyles(int $index): void
+    {
+        $fields = $this->formFields();
+        if (! isset($fields[$index])) {
+            return;
+        }
+
+        foreach (FormSchema::STYLE_KEYS as $key) {
+            $fields[$index][$key] = FormSchema::DEFAULTS[$key] ?? '';
+        }
+        $this->storeFormFields($fields);
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function formFields(): array
+    {
+        if ($this->selected === null) {
+            return [];
+        }
+
+        return array_values((array) $this->tree()->value($this->document, $this->selected.'.settings.fields', []));
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $fields
+     */
+    private function storeFormFields(array $fields): void
+    {
+        if ($this->selected === null) {
+            return;
+        }
+
+        $this->tree()->setValue($this->document, $this->selected.'.settings.fields', array_values($fields));
+        $this->persistPage();
+    }
+
+    private function uniqueFieldName(string $name, array $fields, string $suffix = '_copy'): string
+    {
+        $taken = array_map(fn (array $field): string => (string) ($field['name'] ?? ''), $fields);
+        $base = $name !== '' ? $name : 'field';
+        $candidate = $suffix === '' ? $base : $base.$suffix;
+        $counter = 2;
+
+        while (in_array($candidate, $taken, true)) {
+            $candidate = $suffix === '' ? $base.'_'.$counter++ : $base.$suffix.'_'.$counter++;
+        }
+
+        return $candidate;
+    }
+
+    private function uniqueOptionValue(string $value, array $options): string
+    {
+        $taken = array_map(fn (array $option): string => (string) ($option['value'] ?? ''), $options);
+        $candidate = $value;
+        $suffix = 2;
+
+        while (in_array($candidate, $taken, true)) {
+            $candidate = $value.'_'.$suffix++;
+        }
+
+        return $candidate;
+    }
+
     public function registry(): ComponentRegistry
     {
         return app(ComponentRegistry::class);
     }
 
+    public function addSliderCardElement(string $type, string $parent, int $index = PHP_INT_MAX): void
+    {
+        $root = $this->sliderRootForCardPath($parent);
+        if ($root === null || ! isset(SliderCardElements::options()[$type])) {
+            return;
+        }
+
+        $isCardRoot = $parent === $root.'.settings.card';
+        if (! $isCardRoot && $this->tree()->value($this->document, $parent.'.type') !== 'container') {
+            return;
+        }
+
+        $block = SliderCardElements::make($type);
+        if ($block === null) {
+            return;
+        }
+
+        $this->pushHistory();
+        $this->selected = $this->tree()->insert($this->document, $parent, $index, $block);
+        $this->activeParent = $type === 'container' ? $this->selected : $parent;
+        $this->syncSelection();
+        $this->persistPage();
+    }
+
+    /**
+     * A per-arrow override is optional: an empty value means "use the shared
+     * arrow style", so the editor needs a way to clear a single override.
+     */
+    public function resetSliderAppearanceValue(string $key): void
+    {
+        if ($this->selected === null || $this->tree()->value($this->document, $this->selected.'.type') !== 'dynamic-slider') {
+            return;
+        }
+
+        $defaults = (array) data_get($this->registry()->get('dynamic-slider'), 'fields.appearance.default', []);
+
+        if (! array_key_exists($key, $defaults)) {
+            return;
+        }
+
+        $path = $this->selected.'.settings.appearance.'.$key;
+        $current = $this->tree()->value($this->document, $path, $defaults[$key]);
+
+        if ($current === $defaults[$key]) {
+            return;
+        }
+
+        $this->pushHistory();
+        $this->tree()->setValue($this->document, $path, $defaults[$key]);
+        $this->persistPage();
+    }
+
+    /**
+     * HTML inputs deliver every number as a string; numeric appearance settings
+     * must keep their numeric type so the stored document (and comparisons such
+     * as the shared-style reset) stay correct.
+     */
+    private function coerceNumericAppearance(string $name, mixed $value): void
+    {
+        if (! is_string($value) || ! preg_match('/^document\.(.+)\.settings\.appearance\.([A-Za-z0-9_]+)$/', $name, $matches)) {
+            return;
+        }
+
+        if (! is_numeric($value)) {
+            return;
+        }
+
+        $default = data_get($this->registry()->get('dynamic-slider'), 'fields.appearance.default.'.$matches[2]);
+        if (! is_int($default) && ! is_float($default)) {
+            return;
+        }
+
+        $typedValue = str_contains($value, '.') ? (float) $value : (int) $value;
+        data_set($this->document, $matches[1].'.settings.appearance.'.$matches[2], $typedValue);
+    }
+
+    public function applySliderCardPreset(string $preset): void    {
+        if ($this->selected === null || $this->tree()->value($this->document, $this->selected.'.type') !== 'dynamic-slider') {
+            return;
+        }
+        if (! array_key_exists($preset, SliderCardPresets::options())) {
+            return;
+        }
+
+        $this->pushHistory();
+        $this->tree()->setValue($this->document, $this->selected.'.settings.card', SliderCardPresets::make($preset));
+        $this->persistPage();
+    }
+
+    private function sliderRootForCardPath(string $path): ?string
+    {
+        $marker = '.settings.card';
+        $position = strpos($path, $marker);
+        if ($position === false) {
+            return null;
+        }
+
+        $root = substr($path, 0, $position);
+
+        return $this->tree()->value($this->document, $root.'.type') === 'dynamic-slider' ? $root : null;
+    }
+
+    private function normalizeSwiperCompatibility(string $name): void
+    {
+        if (! preg_match('/^document\.(.+\.settings\.swiper)\.(effect|loop|centeredSlides)$/', $name, $matches)) {
+            return;
+        }
+
+        $base = $matches[1];
+        if (data_get($this->document, $base.'.effect') === 'cards') {
+            data_set($this->document, $base.'.loop', false);
+        }
+        if (filter_var(data_get($this->document, $base.'.loop'), FILTER_VALIDATE_BOOLEAN)) {
+            data_set($this->document, $base.'.centeredSlides', false);
+        }
+        if ($matches[2] === 'centeredSlides' && filter_var(data_get($this->document, $base.'.centeredSlides'), FILTER_VALIDATE_BOOLEAN)) {
+            data_set($this->document, $base.'.loop', false);
+        }
+    }
+
     public function addBlock(string $type, ?string $parent = null): void
     {
+        $parent ??= $this->activeParent;
+        if ($this->sliderRootForCardPath($parent) !== null) {
+            $this->addSliderCardElement($type, $parent);
+            return;
+        }
+
         $this->pushHistory();
-        $block = $this->makeBlock($type);
+        [$type, $overrides] = $this->parseDroppableType($type);
+        $block = $this->makeBlock($type, $overrides);
         if (! $block) {
             return;
         }
 
-        $parent ??= $this->activeParent;
         $this->selected = $this->tree()->insert($this->document, $parent, PHP_INT_MAX, $block);
         $this->activeParent = $this->canHaveChildren($type) ? $this->selected : $parent;
         $this->syncGridColumns($parent);
@@ -893,6 +1607,13 @@ class Builder extends Component
             $removed['index'],
             $this->tree()->countChildren($this->document, $parent)
         );
+        if ($this->selected === null || ! $this->tree()->get($this->document, $this->selected)) {
+            $this->selected = match (true) {
+                $parent !== '' && $this->tree()->get($this->document, $parent) => $parent,
+                $this->sliderRootForCardPath($parent) !== null => $this->sliderRootForCardPath($parent),
+                default => null,
+            };
+        }
         $this->activeParent = $parent;
         $this->syncSelection();
         $this->persistPage();
@@ -916,6 +1637,7 @@ class Builder extends Component
         if ($copy === null) {
             return;
         }
+        $this->refreshDuplicatedInputNames($copy);
         $this->selected = $copy;
         $this->syncSelection();
         $this->persistPage();
@@ -923,6 +1645,16 @@ class Builder extends Component
 
     public function moveBlockTo(string $from, string $parent, int $index): void
     {
+        $sourceCard = $this->sliderRootForCardPath($from);
+        $targetCard = $this->sliderRootForCardPath($parent);
+        if ($sourceCard !== $targetCard) {
+            return;
+        }
+        if ($sourceCard !== null && $parent !== $sourceCard.'.settings.card'
+            && $this->tree()->value($this->document, $parent.'.type') !== 'container') {
+            return;
+        }
+
         $moved = $this->tree()->move($this->document, $from, $parent, $index);
         if ($moved === null) {
             return;
@@ -1003,6 +1735,101 @@ class Builder extends Component
         $this->persistPage();
     }
 
+    /**
+     * Writes an uploaded file path (video, poster, …) into a block's settings.
+     *
+     * Only `upload` fields of the target block are accepted, and the value must
+     * sit inside the configured upload directory — the event itself can be
+     * forged from the browser, so it validates everything before touching the
+     * document. The replaced file is deleted once nothing references it.
+     */
+    #[On('pb-field-set')]
+    public function setUploadedField(string $block, string $key, string $value): void
+    {
+        $node = $this->tree()->get($this->document, $block);
+
+        if (! is_array($node)) {
+            return;
+        }
+
+        $field = $this->uploadFieldOf((string) ($node['type'] ?? ''), $key);
+
+        if (! is_array($field) || ($field['type'] ?? '') !== 'upload') {
+            return;
+        }
+
+        if (! is_string($value)) {
+            return;
+        }
+
+        $kind = (string) ($field['kind'] ?? AssetStorage::KIND_VIDEO);
+        $storage = app(AssetStorage::class);
+
+        if ($value !== '' && ! $storage->isStored($value, $kind)) {
+            return;
+        }
+
+        $previous = (string) $this->tree()->value($this->document, $block.'.settings.'.$key, '');
+
+        if ($value === $previous) {
+            return;
+        }
+
+        $this->pushHistory();
+        $this->tree()->setValue($this->document, $block.'.settings.'.$key, $value);
+        $this->persistPage();
+
+        if ($previous !== '' && ! $this->documentReferences($previous)) {
+            $storage->delete($previous, $kind);
+        }
+    }
+
+    /**
+     * Resolve the upload field a `pb-field-set` key points at: a plain
+     * top-level key ("video") or a repeater slot ("ads.0.video"). Any other
+     * shape returns null, so a forged key can never reach the document.
+     */
+    private function uploadFieldOf(string $type, string $key): ?array
+    {
+        $fields = app(ComponentRegistry::class)->get($type)['fields'] ?? [];
+        $segments = explode('.', $key);
+        $field = is_array($fields) ? ($fields[$segments[0]] ?? null) : null;
+
+        if (count($segments) === 1) {
+            return is_array($field) ? $field : null;
+        }
+
+        if (count($segments) !== 3 || ! is_array($field) || ($field['type'] ?? '') !== 'repeater' || ! is_numeric($segments[1])) {
+            return null;
+        }
+
+        $subfield = data_get($field, 'subfields.'.$segments[2]);
+
+        return is_array($subfield) ? $subfield : null;
+    }
+
+    /**
+     * Does any part of the document still point at this stored path?
+     */
+    private function documentReferences(string $needle): bool
+    {
+        $walk = function (array $values) use (&$walk, $needle): bool {
+            foreach ($values as $value) {
+                if (is_string($value) && $value === $needle) {
+                    return true;
+                }
+
+                if (is_array($value) && $walk($value)) {
+                    return true;
+                }
+            }
+
+            return false;
+        };
+
+        return $walk($this->document);
+    }
+
     public function applyTemplate(string $key): void
     {
         $template = config("page-builder.templates.{$key}");
@@ -1049,10 +1876,37 @@ class Builder extends Component
             $parent = (string) ($this->tree()->parent($this->selected) ?? '');
         }
         $copy = json_decode(json_encode($this->clipboard), true);
+        $cardRoot = $this->sliderRootForCardPath($parent);
+        if ($cardRoot !== null && (! $this->isValidSliderCardTree([$copy])
+            || ($parent !== $cardRoot.'.settings.card' && $this->tree()->value($this->document, $parent.'.type') !== 'container'))) {
+            $this->addError('clipboard', 'فقط المانهای مجاز کارت را میتوانید در این بخش قرار دهید.');
+            return;
+        }
+
         $index = $this->selected === null ? PHP_INT_MAX : $this->tree()->index($this->selected) + 1;
         $this->selected = $this->tree()->insert($this->document, $parent, $index, $copy);
         $this->resetErrorBag();
         $this->persistPage();
+    }
+
+    private function isValidSliderCardTree(array $blocks): bool
+    {
+        $allowed = ['container', 'heading', 'text', 'image', 'button', 'icon', 'divider', 'spacer'];
+        foreach ($blocks as $block) {
+            if (! is_array($block) || ! in_array($block['type'] ?? null, $allowed, true)) {
+                return false;
+            }
+
+            $children = $block['children'] ?? [];
+            if (! is_array($children) || ($block['type'] !== 'container' && $children !== [])) {
+                return false;
+            }
+            if (! $this->isValidSliderCardTree($children)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public function prepareExport(): void
@@ -1285,6 +2139,21 @@ class Builder extends Component
     public function selectedTrail(): array
     {
         $trail = [['path' => '', 'label' => 'صفحه']];
+        $cardRoot = $this->selected === null ? null : $this->sliderRootForCardPath($this->selected);
+        if ($cardRoot !== null) {
+            $trail[] = ['path' => $cardRoot, 'label' => 'اسلایدر پیشرفته داینامیک'];
+            $remainder = substr($this->selected, strlen($cardRoot.'.settings.card.'));
+            $path = $cardRoot.'.settings.card';
+            foreach (explode('.children.', $remainder) as $segment) {
+                $path .= ($path === $cardRoot.'.settings.card' ? '.' : '.children.').$segment;
+                $settings = (array) $this->tree()->value($this->document, $path.'.settings', []);
+                $type = (string) $this->tree()->value($this->document, $path.'.type');
+                $trail[] = ['path' => $path, 'label' => SliderCardElements::label($type, $settings)];
+            }
+
+            return $trail;
+        }
+
         $segments = $this->selected === null ? [] : explode('.children.', $this->selected);
         $path = '';
 
@@ -1306,7 +2175,14 @@ class Builder extends Component
             return 'صفحه';
         }
 
+        if (str_ends_with($this->activeParent, '.settings.card')) {
+            return 'قالب کارت اسلایدر';
+        }
+
         $type = (string) $this->tree()->value($this->document, $this->activeParent.'.type');
+        if ($this->sliderRootForCardPath($this->activeParent) !== null) {
+            return SliderCardElements::label($type, (array) $this->tree()->value($this->document, $this->activeParent.'.settings', []));
+        }
 
         return (string) data_get($this->registry()->get($type), 'label', $type);
     }
@@ -1359,7 +2235,7 @@ class Builder extends Component
     {
         return view('page-builder::builder.builder', [
             'components' => $this->registry()->all(),
-            'groups' => $this->registry()->groups(),
+            'groups' => $this->registry()->paletteGroups(),
             'categories' => $this->registry()->categories(),
             'fonts' => app(FontRegistry::class)->options(),
             'fieldPresentation' => app(FieldPresentation::class),

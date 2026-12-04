@@ -14,8 +14,8 @@ final class MediaResolver
 
         if (function_exists('filePayload')) {
             $url = filePayload($id)['url'] ?? null;
-            if ($url) {
-                return (string) $url;
+            if (is_string($url) && trim($url) !== '' && $url !== '#') {
+                return $url;
             }
         }
 

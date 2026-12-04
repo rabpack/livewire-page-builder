@@ -66,7 +66,11 @@
             $groupProperties = collect($catalog->properties())->filter(fn (array $definition): bool => $definition['group'] === $group);
             $activeInGroup = $groupProperties->filter(fn (array $definition, string $key): bool => $find($key, false) !== null || $find($key, true) !== null)->count();
         @endphp
-        <details class="group rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800/60" @if ($activeInGroup > 0) open @endif>
+        <details class="group rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800/60"
+                 @if ($activeInGroup > 0) open @endif
+                 x-data="{ open: @js($activeInGroup > 0) }"
+                 x-bind:open="open"
+                 x-on:toggle="open = $el.open">
             <summary class="flex cursor-pointer list-none items-center gap-2 px-2.5 py-2 text-[11px] font-extrabold text-slate-700 dark:text-slate-200">
                 <i class="far fa-chevron-down text-[9px] text-slate-400 transition-transform group-open:rotate-180"></i>
                 {{ $group }}
@@ -124,7 +128,8 @@
     @endforeach
 
     @if (count($legacy) > 0)
-        <details class="rounded-xl border border-amber-200 bg-amber-50/60 dark:border-amber-500/30 dark:bg-amber-500/10">
+        <details class="rounded-xl border border-amber-200 bg-amber-50/60 dark:border-amber-500/30 dark:bg-amber-500/10"
+                 x-data="{ open: false }" x-bind:open="open" x-on:toggle="open = $el.open">
             <summary class="cursor-pointer list-none px-2.5 py-2 text-[11px] font-extrabold text-amber-700 dark:text-amber-300">
                 تنظیمهای اندازههای دیگر ({{ count($legacy) }})
             </summary>

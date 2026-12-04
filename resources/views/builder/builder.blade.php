@@ -1,8 +1,13 @@
-<div class="flex h-screen w-full flex-col overflow-hidden bg-slate-100 text-slate-800 dark:bg-slate-950 dark:text-slate-100 sm:flex-row"
+{{-- `overflow-clip` (not `overflow-hidden`): the shell must never be a scroll
+     container. `hidden` is still programmatically scrollable, so focusing a
+     deeply-positioned field could scroll this root and blank the whole
+     builder; `clip` makes that impossible. --}}
+<div class="flex h-screen w-full flex-col overflow-clip bg-slate-100 text-slate-800 dark:bg-slate-950 dark:text-slate-100 sm:flex-row"
      data-page-builder-builder
      dir="rtl"
      x-data="{ panelTab: 'add', settingsTab: 'content', toolSearch: '', panelOpen: false, previewDark: false }"
-     @pb-drop.window="$wire.call('dropBlock', $event.detail.type, $event.detail.index, $event.detail.parent); panelTab='settings'; panelOpen=false"
+     @pb-drop.window="$wire.call('dropBlock', $event.detail.type, $event.detail.index, $event.detail.parent, $event.detail.position); panelTab='settings'; panelOpen=false"
+     @pb-free-move.window="$wire.call('moveCanvasChild', $event.detail.path, $event.detail.x, $event.detail.y, $event.detail.unit)"
      @pb-select.window="$wire.call('selectBlock', $event.detail.path); panelTab='settings'; settingsTab='content'; panelOpen=window.innerWidth < 640"
      @pb-move.window="$wire.call('moveBlock', $event.detail.path, $event.detail.direction)"
      @pb-duplicate.window="$wire.call('duplicateBlock', $event.detail.path)"

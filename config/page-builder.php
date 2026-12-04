@@ -36,6 +36,30 @@ return [
     'view_route' => null,
 
     'file_model' => \Modules\File\App\Models\File::class,
+
+    // Package-native uploads (video player, poster images): files the builder
+    // user picks from their own machine, stored without any site integration.
+    'uploads' => [
+        'disk' => env('PAGE_BUILDER_UPLOAD_DISK', 'public'),
+        'video' => [
+            'directory' => 'page-builder/videos',
+            'extensions' => ['mp4', 'webm', 'ogv', 'ogg', 'm4v', 'mov'],
+            'mimes' => ['mp4', 'webm', 'ogv', 'ogg', 'm4v', 'mov'],
+            'max_kb' => 512000,
+        ],
+        'image' => [
+            'directory' => 'page-builder/images',
+            'extensions' => ['jpg', 'jpeg', 'png', 'webp', 'gif'],
+            'mimes' => ['jpg', 'jpeg', 'png', 'webp', 'gif'],
+            'max_kb' => 8192,
+        ],
+        'subtitle' => [
+            'directory' => 'page-builder/subtitles',
+            'extensions' => ['vtt'],
+            'mimes' => ['vtt'],
+            'max_kb' => 1024,
+        ],
+    ],
     'file_manager' => [
         'component' => 'file::file-manager.file-manager',
         'name' => 'pb-file',
@@ -62,6 +86,9 @@ return [
         require __DIR__.'/components/structure.php',
         require __DIR__.'/components/basic.php',
         require __DIR__.'/components/dynamic.php',
+        require __DIR__.'/components/dynamic-slider.php',
+        require __DIR__.'/components/form.php',
+        require __DIR__.'/components/input.php',
     ),
 
     'icons' => require __DIR__.'/icons.php',
@@ -100,6 +127,11 @@ return [
         'layout' => 'general::layouts.layout',
         'permission' => null,
         'middleware' => ['web', 'auth'],
+    ],
+
+    'forms' => [
+        'disk' => env('PAGE_BUILDER_FORM_DISK', 'public'),
+        'directory' => env('PAGE_BUILDER_FORM_DIRECTORY', 'form-uploads'),
     ],
 
     'templates' => [],

@@ -13,7 +13,9 @@
     if (is_array($visibleWhen) && isset($visibleWhen['key'])) {
         $conditionPath = $selected.'.settings.'.$visibleWhen['key'];
         $conditionValue = (string) data_get($document, $conditionPath, $visibleWhen['default'] ?? '');
-        $fieldVisible = $conditionValue === (string) ($visibleWhen['value'] ?? '');
+        $fieldVisible = isset($visibleWhen['in'])
+            ? in_array($conditionValue, array_map('strval', (array) $visibleWhen['in']), true)
+            : $conditionValue === (string) ($visibleWhen['value'] ?? '');
     }
 @endphp
 @php($hint = $fieldPresentation->hint($key, (string) ($field['type'] ?? 'text')))
@@ -28,7 +30,7 @@
 
     @switch($field['type'] ?? 'text')
         @case('switch')
-            <label class="inline-flex cursor-pointer items-center gap-2" role="switch">
+            <label class="relative inline-flex cursor-pointer items-center gap-2" role="switch">
                 <input type="checkbox" class="peer sr-only" wire:model.live="{{ $fieldPath }}">
                 <span class="relative h-5 w-9 rounded-full bg-slate-300 transition-colors peer-checked:bg-brand-500 dark:bg-slate-600 after:absolute after:start-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-4 rtl:peer-checked:after:-translate-x-4"></span>
                 <span class="text-[10px] text-slate-500">{{ $fieldValue ? 'فعال' : 'غیرفعال' }}</span>
@@ -101,8 +103,45 @@
             ])
             @break
 
+        @case('upload')
+            {{-- The value is part of the key, so a changed path (upload, undo)
+                 re-keys the child and it remounts with a fresh `current`. --}}
+            @php($uploadKind = (string) ($field['kind'] ?? \Elearnac\PageBuilder\Services\AssetStorage::KIND_VIDEO))
+            <livewire:page-builder.upload
+                wire:key="pb-upload-{{ $selected }}-{{ $key }}-{{ md5((string) $fieldValue) }}"
+                :block="(string) $selected"
+                :field-key="$key"
+                :kind="$uploadKind"
+                :current="(string) $fieldValue"
+            />
+            @break
+
+        @case('slider_items')
+            @include('page-builder::builder.partials.slider-items-field')
+            @break
+
+        @case('slider_card')
+            @include('page-builder::builder.partials.slider-card-field')
+            @break
+
+        @case('slider_pricing')
+            @include('page-builder::builder.partials.slider-pricing-field')
+            @break
+
+        @case('swiper')
+            @include('page-builder::builder.partials.slider-swiper-field')
+            @break
+
+        @case('slider_appearance')
+            @include('page-builder::builder.partials.slider-appearance-field')
+            @break
+
         @case('repeater')
-            @include('page-builder::builder.partials.repeater-field', ['settingsPath' => $fieldPath])
+            @if (($field['editor'] ?? '') === 'form_fields')
+                @include('page-builder::builder.partials.form-fields-editor')
+            @else
+                @include('page-builder::builder.partials.repeater-field', ['settingsPath' => $fieldPath])
+            @endif
             @break
 
         @case('styles')

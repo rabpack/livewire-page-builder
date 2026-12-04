@@ -4,6 +4,15 @@
     $edge ??= false;
     $edgeStart ??= false;
     $hint ??= 'المان را اینجا رها کنید';
+    // A free-canvas zone may pass the point the dropped element should take.
+    $position ??= null;
+    $positionJson = is_array($position)
+        ? e(json_encode([
+            'unit' => (string) ($position['unit'] ?? '%'),
+            'x' => (float) ($position['x'] ?? 0),
+            'y' => (float) ($position['y'] ?? 0),
+        ], JSON_UNESCAPED_UNICODE))
+        : '';
 @endphp
 <div class="pb-dropzone {{ $edge ? 'pb-dropzone-edge' : '' }} {{ $edgeStart ? 'pb-dropzone-edge-start' : '' }} @if (! $edge) {{ $compact ? 'pb-dropzone-compact' : 'pb-dropzone-large' }} {{ $gridZone ? 'pb-dropzone-grid' : '' }} @endif"
      data-dropzone
@@ -12,7 +21,7 @@
      ondragover="event.preventDefault();event.stopPropagation()"
      ondragenter="event.stopPropagation();event.currentTarget.classList.add('pb-drop-active')"
      ondragleave="event.stopPropagation();event.currentTarget.classList.remove('pb-drop-active')"
-     ondrop="event.preventDefault();event.stopPropagation();event.currentTarget.classList.remove('pb-drop-active');window.dispatchEvent(new CustomEvent('pb-drop',{detail:{type:event.dataTransfer.getData('text/plain'),index:{{ $index }},parent:'{{ $parent }}'}}))"
+     ondrop="event.preventDefault();event.stopPropagation();event.currentTarget.classList.remove('pb-drop-active');window.dispatchEvent(new CustomEvent('pb-drop',{detail:{type:event.dataTransfer.getData('text/plain'),index:{{ $index }},parent:'{{ $parent }}'@if ($positionJson !== ''),position:{{ $positionJson }}@endif}}))"
      @click="window.dispatchEvent(new CustomEvent('pb-open-add'))">
     @if ($edge)
         <i class="far fa-grip-lines-vertical text-[9px] text-brand-500 opacity-0 transition-opacity hover:opacity-100"></i>

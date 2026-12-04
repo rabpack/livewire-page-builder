@@ -6,6 +6,11 @@
     $visible = ! ($block['hidden'] ?? false) && data_get($block, 'devices.'.$device, true);
     $gridZone = $gridZone ?? false;
     $gridStyle = $gridZone ? app(\Elearnac\PageBuilder\Services\ResponsiveSettings::class)->childVariables($block['settings']) : '';
+    // A free-canvas child is the absolute element itself: its frame carries the
+    // point so the preview matches the published page exactly, and the pointer
+    // drag reads the same numbers from the data attributes.
+    $canvasStyle = $canvasStyle ?? '';
+    $canvasPosition = $canvasPosition ?? null;
     $inlineRevision = md5(json_encode([
         data_get($block, 'settings.title'), data_get($block, 'settings.subtitle'),
         data_get($block, 'settings.body'), data_get($block, 'settings.label'),
@@ -14,26 +19,41 @@
     // Structural widgets (row/column) carry their grid classes on the frame:
     // the frame is the actual grid item of the parent row.
     $structural = \Elearnac\PageBuilder\Support\StructuralClasses::itemClasses((string) $block['type'], (array) ($block['settings'] ?? []));
+    // The frame is also where the element's public identity lives, so the id
+    // and the custom classes behave exactly like on the published page.
+    $identity = \Elearnac\PageBuilder\Support\ElementAttributes::of((array) ($block['settings'] ?? []));
     // Grid parents (rows, slotted columns) hang their insert strips on the
     // frame edges instead of laying out drop zones as extra grid cells.
     $edgeAfter = $parentIsGrid ?? false ? $index + 1 : null;
     $edgeBefore = $parentIsGrid ?? false ? $edgeBeforeIndex ?? null : null;
 @endphp
-<div class="pb-block group pb-grid-frame {{ $gridZone ? 'pb-grid-child' : '' }} {{ $visible ? '' : 'pb-block-hidden' }} {{ $structural }}"
+<div class="pb-block group pb-grid-frame {{ $gridZone ? 'pb-grid-child' : '' }} {{ is_array($canvasPosition) ? 'pb-free-item' : '' }} {{ $visible ? '' : 'pb-block-hidden' }} {{ $structural }} {{ $identity['class'] }}"@if ($identity['id'] !== '') id="{{ $identity['id'] }}"@endif
      x-data="{ selected: {{ $isSelected ? 'true' : 'false' }} }"
      :class="selected && 'pb-block-selected'"
      @pb-select.window="selected = $event.detail.path === '{{ $path }}'"
      @pb-selected.window="selected = $event.detail.path === '{{ $path }}'"
      data-pb-path="{{ $path }}"
-     style="{{ $gridStyle }}"
-     draggable="true"
-     ondragstart="event.stopPropagation();event.dataTransfer.setData('text/plain','move:{{ $path }}');event.dataTransfer.effectAllowed='move'"
+     @if (is_array($canvasPosition))
+         data-pb-canvas-unit="{{ $canvasPosition['unit'] }}"
+         data-pb-canvas-x="{{ $canvasPosition['x'] }}"
+         data-pb-canvas-y="{{ $canvasPosition['y'] }}"
+         draggable="false"
+     @else
+         draggable="true"
+         ondragstart="event.stopPropagation();event.dataTransfer.setData('text/plain','move:{{ $path }}');event.dataTransfer.effectAllowed='move'"
+     @endif
+     style="{{ trim($gridStyle.' '.$canvasStyle) }}"
      @click.stop="window.dispatchEvent(new CustomEvent('pb-select',{detail:{path:'{{ $path }}'}}))">
     @if ($edgeBefore !== null)
         @include('page-builder::builder.partials.drop-zone', ['parent' => $parent, 'index' => $edgeBefore, 'edge' => true, 'edgeStart' => true, 'compact' => false, 'gridZone' => false])
     @endif
     @if ($edgeAfter !== null)
         @include('page-builder::builder.partials.drop-zone', ['parent' => $parent, 'index' => $edgeAfter, 'edge' => true, 'compact' => false, 'gridZone' => false])
+    @endif
+    @if (is_array($canvasPosition))
+        <div class="pb-free-handle" title="برای جابه‌جایی بکشید">
+            <i class="far fa-up-down-left-right"></i><span>جابه‌جایی</span>
+        </div>
     @endif
     <div class="pb-block-badge">
         <i class="{{ $icon }}"></i><span>{{ $label }}</span>
@@ -45,7 +65,7 @@
         <button type="button" title="حذف المان" class="pb-block-delete" onclick="event.stopPropagation();window.dispatchEvent(new CustomEvent('pb-remove',{detail:{path:'{{ $path }}'}}))"><i class="far fa-trash-alt"></i></button>
     </div>
     @livewire('page-builder.component.'.$block['type'], app(\Elearnac\PageBuilder\ComponentRegistry::class)->mountProps($block['type'], [
-        'settings' => $block['settings'],
+        'settings' => array_merge((array) ($block['settings'] ?? []), ['page_id' => $pageId ?? null]),
         'children' => $block['children'] ?? [],
         'editable' => true,
         'path' => $path,

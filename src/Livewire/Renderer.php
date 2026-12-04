@@ -5,6 +5,7 @@ namespace Elearnac\PageBuilder\Livewire;
 use Livewire\Component;
 use Elearnac\PageBuilder\ComponentRegistry;
 use Elearnac\PageBuilder\Models\BuilderPage;
+use Elearnac\PageBuilder\Services\AccessGate;
 use Elearnac\PageBuilder\Services\DocumentTree;
 
 class Renderer extends Component
@@ -30,6 +31,9 @@ class Renderer extends Component
         $settings = (array) data_get($page, 'settings', []);
         $column = config('page-builder.document_column', 'document');
         $document = app(DocumentTree::class)->prune((array) ($page->{$column} ?? []));
+        // Protect gated content BEFORE anything is mounted: a guest must never
+        // receive it in the DOM or in any wire:snapshot.
+        $document = app(AccessGate::class)->filter($document);
 
         return view('page-builder::components.renderer', [
             'page' => $page,

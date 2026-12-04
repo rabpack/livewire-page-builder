@@ -6,8 +6,10 @@ use Illuminate\Support\Collection;
 
 final class DynamicData
 {
-    public function __construct(private MediaResolver $media)
-    {
+    public function __construct(
+        private MediaResolver $media,
+        private SliderUrlGenerator $urls
+    ) {
     }
 
     public function items(string $source, array $settings): Collection
@@ -120,13 +122,9 @@ final class DynamicData
 
     private function url($record, array $definition): string
     {
-        $route = data_get($definition, 'route');
-        if ($route && function_exists('route')) {
-            try {
-                return route($route, $record);
-            } catch (\Throwable) {
-                return '#';
-            }
+        $generated = $this->urls->make($record, $definition);
+        if ($generated !== null) {
+            return $generated;
         }
 
         $attribute = data_get($definition, 'url');

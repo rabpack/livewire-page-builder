@@ -47,6 +47,21 @@
         .pb-block:hover { border-color: rgba(24,183,165,.35); }
         .pb-block-selected { border-color: #18b7a5 !important; box-shadow: 0 0 0 2px rgba(24,183,165,.18); }
         .pb-block-hidden { opacity: .42; }
+        /* Free canvas: a placed element is dragged with the pointer; the frame
+           follows the cursor live and keeps the release point. */
+        [data-page-builder-preview] .pb-free-item { cursor: grab; touch-action: pan-y; }
+        [data-page-builder-preview] .pb-free-item.pb-free-moving { cursor: grabbing; z-index: 9999 !important; outline: 2px dashed #0d9488; outline-offset: 2px; box-shadow: 0 20px 45px -20px rgba(15,23,42,.55); }
+        [data-page-builder-preview] .pb-free-item.pb-free-moving::after { content: attr(data-pb-drag-label); position: absolute; inset-block-start: -26px; inset-inline-start: 0; z-index: 9999; padding: 2px 6px; border-radius: 4px; background: #0f172a; color: #fff; font-size: 10px; font-weight: 700; white-space: nowrap; direction: ltr; }
+        body.pb-free-dragging-active, body.pb-free-dragging-active * { user-select: none !important; }
+        /* Short blocks (and inline-editable titles) cannot be grabbed by their
+           body, so every free element carries its own grab handle. */
+        [data-page-builder-preview] .pb-free-handle { position: absolute; inset-block-start: -30px; inset-inline-start: 0; z-index: 33; display: flex; align-items: center; gap: .25rem; white-space: nowrap; border-radius: 5px; background: #0f766e; color: #fff; padding: 2px 6px; font-size: 9px; font-weight: 800; box-shadow: 0 4px 10px rgba(15,23,42,.18); cursor: grab; opacity: 0; pointer-events: none; transition: opacity .12s ease; }
+        [data-page-builder-preview] .pb-free-item:hover > .pb-free-handle,
+        [data-page-builder-preview] .pb-free-item.pb-block-selected > .pb-free-handle { opacity: 1; pointer-events: auto; }
+        [data-page-builder-preview] .pb-free-item.pb-free-moving > .pb-free-handle { opacity: 0; pointer-events: none; }
+        [data-page-builder-preview] .pb-free-item > .pb-block-tools { inset-block-start: -30px; }
+        [data-page-builder-preview] .pb-free-item:not(.pb-block-selected) > .pb-block-tools { display: none; }
+        [data-page-builder-preview] .pb-free-item > .pb-block-badge { display: none !important; }
         [data-page-builder-preview] [contenteditable="true"] { outline: 1px dashed transparent; outline-offset: 3px; border-radius: 3px; cursor: text; transition: outline-color .15s ease, background-color .15s ease; }
         [data-page-builder-preview] [contenteditable="true"]:hover { outline-color: rgba(24,183,165,.55); background: rgba(24,183,165,.05); }
         [data-page-builder-preview] [contenteditable="true"]:focus { outline: 2px solid #18b7a5; background: rgba(24,183,165,.08); }
@@ -100,7 +115,9 @@
         </div>
     @endif
     <x-toaster-hub/>
+    <script src="{{ asset('assets/js/hls.js') }}"></script>
     <script src="{{ asset('assets/js/swiper-bundle.min.js') }}"></script>
+    @include('page-builder::components.partials.product-slider-runtime')
     <script data-page-builder-echo-stub>
         if (! window.Echo) {
             const channel = { listen: () => channel, stopListening: () => channel, notification: () => channel, whisper: () => channel };
@@ -116,6 +133,7 @@
         }
     </script>
     @livewireScripts
+    @include('page-builder::layouts.partials.self-heal')
     @php
         $filepondScript = public_path('vendor/livewire-filepond/filepond.js');
         $filepondVersion = is_file($filepondScript) ? filemtime($filepondScript) : 1;
@@ -165,6 +183,9 @@
                     return;
                 }
                 if (key === 'escape') {
+                    // An open preview overlay (multi-select dropdown, date picker) closes
+                    // itself; the block must stay selected while it does.
+                    if (document.querySelector('[data-pb-overlay="1"]')) return;
                     wire.call('deselect');
                     return;
                 }
@@ -185,6 +206,131 @@
                     event.preventDefault();
                     wire.call('selectRelative', key === 'arrowdown' ? 1 : -1);
                 }
+            });
+        })();
+    </script>
+    <script data-page-builder-free-drag>
+        (() => {
+            if (window.__pageBuilderFreeDrag) return;
+            window.__pageBuilderFreeDrag = true;
+
+            const LIMIT = 5000;
+            const THRESHOLD = 4;
+            const clamp = (value) => Math.max(-LIMIT, Math.min(LIMIT, value));
+            const round = (value) => Math.round(value * 100) / 100;
+            // Structural UI, form controls and swipeable media keep their own
+            // gesture. Everything else — headings, text, images, buttons, links —
+            // drags its element as soon as the pointer moves.
+            const KEEP_GESTURE = 'input, textarea, select, .pb-block-tools, .pb-block-badge, .pb-dropzone, .pb-free-canvas-drop, [data-pb-no-drag], iframe, .swiper';
+            let dragging = false;
+            let suppressClick = false;
+
+            // A native text/image drag cancels the pointer stream after a few
+            // pixels, which would kill the move; the browser never gets one.
+            document.addEventListener('dragstart', (event) => {
+                const frame = event.target.closest?.('.pb-free-item[data-pb-path]');
+                if (! frame || ! frame.closest('[data-page-builder-preview]')) return;
+                if (event.target.closest?.('[data-pb-path]') !== frame) return;
+                event.preventDefault();
+            }, true);
+
+            document.addEventListener('click', (event) => {
+                if (! suppressClick) return;
+                suppressClick = false;
+                event.preventDefault();
+                event.stopPropagation();
+            }, true);
+
+            document.addEventListener('pointerdown', (event) => {
+                if (event.button !== 0 || dragging) return;
+                const frame = event.target.closest?.('.pb-free-item[data-pb-path]');
+                if (! frame || ! frame.closest('[data-page-builder-preview]')) return;
+                // A press on a nested block keeps that block's own behaviour
+                // (reorder drag, inline editing); only the free element itself
+                // is dragged here.
+                const pressedBlock = event.target.closest?.('[data-pb-path]');
+                if (pressedBlock !== frame) return;
+                if (event.target.closest?.(KEEP_GESTURE)) return;
+
+                const board = frame.closest('.pb-free-canvas');
+                if (! board) return;
+
+                // Editable text keeps its native caret (a click must still start
+                // inline editing); everything else cancels the default so a press
+                // becomes a clean drag with no selection and no image drag.
+                if (! event.target.closest?.('[contenteditable="true"]')) event.preventDefault();
+
+                const rect = board.getBoundingClientRect();
+                const rtl = getComputedStyle(board).direction === 'rtl';
+                const unit = frame.dataset.pbCanvasUnit === 'px' ? 'px' : '%';
+                const startX = parseFloat(frame.dataset.pbCanvasX || '0') || 0;
+                const startY = parseFloat(frame.dataset.pbCanvasY || '0') || 0;
+                const pointerX = event.clientX;
+                const pointerY = event.clientY;
+                const point = { x: startX, y: startY };
+                let engaged = false;
+
+                dragging = true;
+
+                const label = (number) => number + (unit === '%' ? '٪' : 'px');
+
+                const engage = () => {
+                    engaged = true;
+                    window.getSelection()?.removeAllRanges();
+                    document.body.classList.add('pb-free-dragging-active');
+                    frame.classList.add('pb-free-moving');
+                };
+
+                const onMove = (moveEvent) => {
+                    const dx = moveEvent.clientX - pointerX;
+                    const dy = moveEvent.clientY - pointerY;
+                    // A press stays a plain click until the pointer really moves;
+                    // only then does the element start following the cursor.
+                    if (! engaged) {
+                        if (Math.abs(dx) < THRESHOLD && Math.abs(dy) < THRESHOLD) return;
+                        engage();
+                    }
+                    moveEvent.preventDefault();
+
+                    // inset-inline-start is the right edge in RTL, so the pointer
+                    // delta flips sign there — moving right must return to the start.
+                    const inline = rtl ? -dx : dx;
+                    point.x = round(clamp(unit === '%' ? startX + inline / (rect.width || 1) * 100 : startX + inline));
+                    point.y = round(clamp(unit === '%' ? startY + dy / (rect.height || 1) * 100 : startY + dy));
+
+                    frame.style.insetInlineStart = point.x + unit;
+                    frame.style.top = point.y + unit;
+                    frame.dataset.pbCanvasX = point.x;
+                    frame.dataset.pbCanvasY = point.y;
+                    frame.dataset.pbDragLabel = 'X ' + label(point.x) + ' · Y ' + label(point.y);
+                };
+
+                const onFinish = () => {
+                    window.removeEventListener('pointermove', onMove);
+                    window.removeEventListener('pointerup', onFinish);
+                    window.removeEventListener('pointercancel', onFinish);
+                    document.body.classList.remove('pb-free-dragging-active');
+                    frame.classList.remove('pb-free-moving');
+                    dragging = false;
+
+                    if (! engaged) {
+                        // A plain press is a normal click: the frame's own click
+                        // handler selects the element (click survives a canceled
+                        // pointerdown), so nothing is dispatched here.
+                        return;
+                    }
+
+                    window.getSelection()?.removeAllRanges();
+                    suppressClick = true;
+                    window.setTimeout(() => { suppressClick = false; }, 0);
+                    window.dispatchEvent(new CustomEvent('pb-free-move', {
+                        detail: { path: frame.dataset.pbPath, x: point.x, y: point.y, unit },
+                    }));
+                };
+
+                window.addEventListener('pointermove', onMove);
+                window.addEventListener('pointerup', onFinish);
+                window.addEventListener('pointercancel', onFinish);
             });
         })();
     </script>

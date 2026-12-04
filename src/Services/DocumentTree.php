@@ -6,35 +6,60 @@ final class DocumentTree
 {
     public function parent(string $path): ?string
     {
-        if ($path === '' || ! preg_match('/^(.*)\.children\.(\d+)$/', $path, $matches)) {
+        if ($path === '') {
             return null;
         }
 
-        return $matches[1];
+        if (preg_match('/^(.*)\.children\.(\d+)$/', $path, $matches)) {
+            return $matches[1];
+        }
+
+        if (preg_match('/^(.+\.settings\.card)\.(\d+)$/', $path, $matches)) {
+            return $matches[1];
+        }
+
+        return null;
     }
 
     public function index(string $path): int
     {
-        if ($path === '' || ! preg_match('/\.children\.(\d+)$/', $path, $matches)) {
-            return is_numeric($path) ? (int) $path : 0;
+        if ($path !== '' && preg_match('/\.(\d+)$/', $path, $matches)) {
+            return (int) $matches[1];
         }
 
-        return (int) $matches[1];
+        return is_numeric($path) ? (int) $path : 0;
     }
 
     public function childrenPath(string $parent): string
     {
-        return $parent === '' ? '' : $parent.'.children';
+        if ($parent === '' || str_ends_with($parent, '.settings.card')) {
+            return $parent;
+        }
+
+        return $parent.'.children';
     }
 
     public function childPath(string $parent, int $index): string
     {
-        return $parent === '' ? (string) $index : $parent.'.children.'.$index;
+        if ($parent === '') {
+            return (string) $index;
+        }
+
+        return $parent.(str_ends_with($parent, '.settings.card') ? '.' : '.children.').$index;
     }
 
     public function isDescendant(string $path, string $ancestor): bool
     {
-        return $ancestor !== '' && str_starts_with($path, $ancestor.'.children.');
+        if ($ancestor === '') {
+            return false;
+        }
+
+        if (str_starts_with($path, $ancestor.'.children.') || str_starts_with($path, $ancestor.'.settings.card.')) {
+            return true;
+        }
+
+        return str_ends_with($ancestor, '.settings.card')
+            && preg_match('/^'.preg_quote($ancestor, '/').'\.\d+(?:\.|$)/', $path) === 1;
     }
 
     public function prune(array $document): array
@@ -50,6 +75,10 @@ final class DocumentTree
                 $block['children'] = $this->prune($block['children']);
             }
 
+            if (($block['type'] ?? '') === 'dynamic-slider' && isset($block['settings']['card']) && is_array($block['settings']['card'])) {
+                $block['settings']['card'] = $this->prune($block['settings']['card']);
+            }
+
             $blocks[] = $block;
         }
 
@@ -60,7 +89,9 @@ final class DocumentTree
     {
         $block = data_get($document, $path);
 
-        return is_array($block) ? $block : null;
+        return is_array($block) && isset($block['type']) && is_string($block['type']) && $block['type'] !== ''
+            ? $block
+            : null;
     }
 
     public function value(array $document, string $path, mixed $default = null): mixed
@@ -96,6 +127,10 @@ final class DocumentTree
 
     public function remove(array &$document, string $path): ?array
     {
+        if (! $this->get($document, $path)) {
+            return null;
+        }
+
         $parent = $this->parent($path) ?? '';
         $index = $this->index($path);
         $items = $this->list($document, $parent);
@@ -126,7 +161,7 @@ final class DocumentTree
 
     public function move(array &$document, string $source, string $targetParent, int $index): ?string
     {
-        if ($source === '' || $this->isDescendant($targetParent, $source)) {
+        if ($source === '' || $source === $targetParent || $this->isDescendant($targetParent, $source)) {
             return null;
         }
 
@@ -147,24 +182,27 @@ final class DocumentTree
 
     private function pathAfterRemoval(string $path, string $removedParent, int $removedIndex): string
     {
-        if ($path === '') {
-            return '';
+        $prefix = $removedParent === '' ? '' : $removedParent.'.';
+        if ($prefix !== '' && ! str_starts_with($path, $prefix)) {
+            return $path;
         }
 
-        $resolved = [];
-        foreach (explode('.children.', $path) as $segment) {
-            $parent = implode('.children.', $resolved);
-            if ($parent === $removedParent && (int) $segment > $removedIndex) {
-                $segment = (string) ((int) $segment - 1);
-            }
-            $resolved[] = $segment;
+        $remainder = substr($path, strlen($prefix));
+        $separator = strpos($remainder, '.');
+        $index = $separator === false ? $remainder : substr($remainder, 0, $separator);
+        if (! is_numeric($index) || (int) $index <= $removedIndex) {
+            return $path;
         }
 
-        return implode('.children.', $resolved);
+        return $prefix.((int) $index - 1).($separator === false ? '' : substr($remainder, $separator));
     }
 
     public function swap(array &$document, string $path, int $direction): ?string
     {
+        if (! $this->get($document, $path)) {
+            return null;
+        }
+
         $parent = $this->parent($path) ?? '';
         $index = $this->index($path);
         $items = $this->list($document, $parent);

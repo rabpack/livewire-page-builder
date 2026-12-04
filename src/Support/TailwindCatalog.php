@@ -436,6 +436,14 @@ final class TailwindCatalog
                     $entries = array_merge($entries, $this->flatten([$child]));
                 }
             }
+
+            if (($block['type'] ?? '') === 'dynamic-slider') {
+                foreach ((array) ($block['settings']['card'] ?? []) as $cardBlock) {
+                    if (is_array($cardBlock)) {
+                        $entries = array_merge($entries, $this->flatten([$cardBlock]));
+                    }
+                }
+            }
         }
 
         return $entries;

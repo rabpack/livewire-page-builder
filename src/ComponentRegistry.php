@@ -2,7 +2,9 @@
 
 namespace Elearnac\PageBuilder;
 
+use Elearnac\PageBuilder\Support\ElementAttributes;
 use Elearnac\PageBuilder\Support\Fields;
+use Elearnac\PageBuilder\Support\FormFieldCatalog;
 
 final class ComponentRegistry
 {
@@ -10,11 +12,17 @@ final class ComponentRegistry
     {
         $components = config('page-builder.components', []);
 
-        // Every element — current or future — ships the shared width and visual
-        // Tailwind style fields. Reusable, nothing to configure per element.
+        // Every element — current or future — ships the shared width, identity
+        // and visual Tailwind style fields. Reusable, nothing to configure per
+        // element. `+=` keeps a component's own definition when it already has
+        // one of these keys (so a widget can still label it for its own job).
         foreach ($components as $type => $component) {
             $components[$type]['fields'] = ['width_mode' => Fields::widthMode()]
                 + ($components[$type]['fields'] ?? []);
+            $components[$type]['fields'] += [
+                ElementAttributes::ID_KEY => Fields::htmlId(),
+                ElementAttributes::CLASS_KEY => Fields::customClass(),
+            ];
             $components[$type]['fields']['styles'] ??= Fields::styles();
         }
 
@@ -59,6 +67,34 @@ final class ComponentRegistry
         return $groups;
     }
 
+    /**
+     * Palette groups: every registry component plus one draggable entry per
+     * standalone form field, so a field can be dropped anywhere on the canvas.
+     *
+     * @return array<string, array<string, array<string, string>>>
+     */
+    public function paletteGroups(): array
+    {
+        $groups = $this->groups();
+
+        foreach (FormFieldCatalog::groups() as $group) {
+            foreach ($group['types'] as $type => $label) {
+                // reCAPTCHA is configured with the site/secret keys of a form,
+                // so it only exists inside the form's own field list.
+                if ($type === 'recaptcha') {
+                    continue;
+                }
+
+                $groups['فیلدهای فرم']['input:'.$type] = [
+                    'label' => $label,
+                    'icon' => $group['icon'],
+                ];
+            }
+        }
+
+        return $groups;
+    }
+
     public function categories(): array
     {
         $model = config('page-builder.catalog.category_model');
@@ -80,7 +116,9 @@ final class ComponentRegistry
     {
         $component = $this->get($type);
 
-        return $component !== null && ($component['class'] ?? null) === \Elearnac\PageBuilder\Livewire\Components\UniversalBlock::class;
+        $class = $component['class'] ?? null;
+
+        return $class !== null && is_a($class, \Elearnac\PageBuilder\Livewire\Components\UniversalBlock::class, true);
     }
 
     public function mountProps(string $type, array $props): array
