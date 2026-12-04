@@ -191,6 +191,15 @@ final class Fields
         return ['type' => 'text', 'label' => 'کلاس سفارشی (جداکننده: فاصله)', 'default' => '', 'section' => 'style', 'base_only' => true];
     }
 
+    /**
+     * The generic no-code interaction list every element carries: a trigger
+     * (hover/click/focus) acting on another element (show/hide/toggle/…).
+     */
+    public static function interactions(): array
+    {
+        return ['type' => 'interactions', 'label' => 'تعامل با المانهای دیگر', 'default' => [], 'section' => 'advanced', 'base_only' => true];
+    }
+
     public static function merge(array ...$groups): array
     {
         return array_merge(...$groups);

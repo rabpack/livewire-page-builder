@@ -20,5 +20,6 @@
 
     @once
         @include('page-builder::components.partials.product-slider-runtime')
+        @include('page-builder::components.partials.interactions-runtime')
     @endonce
 </div>

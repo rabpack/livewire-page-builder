@@ -22,6 +22,7 @@ final class ComponentRegistry
             $components[$type]['fields'] += [
                 ElementAttributes::ID_KEY => Fields::htmlId(),
                 ElementAttributes::CLASS_KEY => Fields::customClass(),
+                ElementAttributes::INTERACTIONS_KEY => Fields::interactions(),
             ];
             $components[$type]['fields']['styles'] ??= Fields::styles();
         }

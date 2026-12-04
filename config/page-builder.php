@@ -81,6 +81,29 @@ return [
         'category_key' => 'category_id',
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Menus
+    |--------------------------------------------------------------------------
+    |
+    | How the menu widgets read the category tree when a menu's source is
+    | "categories". Every key is overridable from the app config so the
+    | package stays free of module references.
+    |
+    */
+
+    'menu' => [
+        'parent_key' => 'parent_id',
+        'status_key' => 'status',
+        'status_value' => 1,
+        'order_key' => 'number',
+        'slug_key' => 'slug',
+        'icon_key' => null,
+        'label_key' => null,
+        'url_pattern' => '/{slug}',
+        'limit' => 500,
+    ],
+
     'components' => array_replace_recursive(
         require __DIR__.'/components/container.php',
         require __DIR__.'/components/structure.php',
@@ -89,6 +112,7 @@ return [
         require __DIR__.'/components/dynamic-slider.php',
         require __DIR__.'/components/form.php',
         require __DIR__.'/components/input.php',
+        require __DIR__.'/components/menu.php',
     ),
 
     'icons' => require __DIR__.'/icons.php',

@@ -3,10 +3,10 @@
 namespace Elearnac\PageBuilder\Support;
 
 /**
- * The two identity attributes every element of every page can carry: its HTML
- * id and its extra classes.
+ * The attributes every element of every page can carry on its wrapper: its
+ * HTML id, its extra classes and its no-code interaction rules.
  *
- * Both are read from the block settings and sanitized here, once, so every
+ * They are read from the block settings and sanitized here, once, so every
  * wrapper (published page and builder preview alike) renders the same safe
  * markup. Blade escapes the values again on output.
  */
@@ -15,6 +15,8 @@ final class ElementAttributes
     public const ID_KEY = 'html_id';
 
     public const CLASS_KEY = 'custom_class';
+
+    public const INTERACTIONS_KEY = 'interactions';
 
     /**
      * A single, selector-safe token: whitespace would break both the anchor
@@ -62,5 +64,70 @@ final class ElementAttributes
     public static function of(array $settings): array
     {
         return ['id' => self::id($settings), 'class' => self::classes($settings)];
+    }
+
+    /**
+     * The interaction rules as one JSON payload for the runtime, or '' when the
+     * element has none. Only the four whitelisted keys survive as plain
+     * strings, so a hand-edited document can never smuggle markup into the
+     * attribute (Blade escapes it again on output anyway).
+     */
+    public static function interactions(array $settings): string
+    {
+        $rules = $settings[self::INTERACTIONS_KEY] ?? [];
+
+        if (! is_array($rules)) {
+            return '';
+        }
+
+        $clean = [];
+        foreach ($rules as $rule) {
+            if (! is_array($rule)) {
+                continue;
+            }
+
+            $trigger = trim((string) ($rule['trigger'] ?? ''));
+            $action = trim((string) ($rule['action'] ?? ''));
+
+            if ($trigger === '' || $action === '') {
+                continue;
+            }
+
+            $clean[] = [
+                'trigger' => $trigger,
+                'action' => $action,
+                'target' => trim((string) ($rule['target'] ?? '')),
+                'class' => trim((string) ($rule['class'] ?? '')),
+            ];
+        }
+
+        if ($clean === []) {
+            return '';
+        }
+
+        return json_encode($clean, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '';
+    }
+
+    /**
+     * The wrapper attributes as one ready-to-echo string (id + interaction
+     * rules), already HTML-escaped — the values themselves are sanitized
+     * above, `e()` only turns the quotes into entities. One helper instead of
+     * two `@if` blocks because Blade skips an `@if` that directly follows an
+     * `@endif` (`\B@` never matches there), which would leak the directive.
+     *
+     * @return string '' or ' id="…" data-pb-interactions="…"'
+     */
+    public static function attributes(array $settings): string
+    {
+        $identity = self::of($settings);
+        $interactions = self::interactions($settings);
+
+        $html = $identity['id'] !== '' ? ' id="'.e($identity['id']).'"' : '';
+
+        if ($interactions !== '') {
+            $html .= ' data-pb-interactions="'.e($interactions).'"';
+        }
+
+        return $html;
     }
 }

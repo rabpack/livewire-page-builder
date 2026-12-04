@@ -25,6 +25,7 @@ use Elearnac\PageBuilder\Services\UndoStack;
 use Elearnac\PageBuilder\Support\DesignTokens;
 use Elearnac\PageBuilder\Support\FormFieldCatalog;
 use Elearnac\PageBuilder\Support\FreeCanvas;
+use Elearnac\PageBuilder\Support\MenuItems;
 use Elearnac\PageBuilder\Support\PageWidth;
 use Elearnac\PageBuilder\Support\SliderCardElements;
 use Elearnac\PageBuilder\Support\SliderCardPresets;
@@ -1130,6 +1131,79 @@ class Builder extends Component
         unset($items[$index]);
         $this->tree()->setValue($this->document, $path, array_values($items));
         $this->persistPage();
+    }
+
+    /**
+     * The flat list stored under the selected block's `settings.$key`
+     * (menu items and interaction rules both live there).
+     */
+    private function selectedList(string $key): array
+    {
+        if ($this->selected === null) {
+            return [];
+        }
+
+        return array_values((array) $this->tree()->value($this->document, $this->selected.'.settings.'.$key, []));
+    }
+
+    private function writeSelectedList(string $key, array $items): void
+    {
+        if ($this->selected === null) {
+            return;
+        }
+
+        $this->tree()->setValue($this->document, $this->selected.'.settings.'.$key, $items);
+        $this->persistPage();
+    }
+
+    public function addMenuItem(): void
+    {
+        $items = $this->selectedList('menu_items');
+        $items[] = ['label' => 'آیتم جدید', 'url' => '#', 'icon' => '', 'depth' => 0];
+        $this->writeSelectedList('menu_items', $items);
+    }
+
+    public function removeMenuItem(int $index): void
+    {
+        $items = $this->selectedList('menu_items');
+        unset($items[$index]);
+        $this->writeSelectedList('menu_items', $items);
+    }
+
+    public function indentMenuItem(int $index): void
+    {
+        $items = $this->selectedList('menu_items');
+        if (! MenuItems::canIndent($items, $index)) {
+            return;
+        }
+
+        $items[$index]['depth'] = min(MenuItems::MAX_DEPTH, (int) ($items[$index]['depth'] ?? 0) + 1);
+        $this->writeSelectedList('menu_items', $items);
+    }
+
+    public function outdentMenuItem(int $index): void
+    {
+        $items = $this->selectedList('menu_items');
+        if (! MenuItems::canOutdent($items, $index)) {
+            return;
+        }
+
+        $items[$index]['depth'] = max(0, (int) ($items[$index]['depth'] ?? 0) - 1);
+        $this->writeSelectedList('menu_items', $items);
+    }
+
+    public function addInteraction(): void
+    {
+        $rules = $this->selectedList('interactions');
+        $rules[] = ['trigger' => 'click', 'action' => 'toggle', 'target' => '', 'class' => ''];
+        $this->writeSelectedList('interactions', $rules);
+    }
+
+    public function removeInteraction(int $index): void
+    {
+        $rules = $this->selectedList('interactions');
+        unset($rules[$index]);
+        $this->writeSelectedList('interactions', $rules);
     }
 
     public function setSliderItemImage(int $index): void

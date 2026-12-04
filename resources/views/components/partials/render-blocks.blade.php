@@ -11,7 +11,8 @@
     {{-- The block wrapper is the element's public identity: the id every slider
          arrow can bind to and the extra classes the owner added. --}}
     @php($identity = \Elearnac\PageBuilder\Support\ElementAttributes::of((array) ($block['settings'] ?? [])))
-    <div class="pb-block {{ $fullWidth ? 'pb-block-full' : '' }} {{ \Elearnac\PageBuilder\Support\StructuralClasses::itemClasses((string) ($block['type'] ?? ''), (array) ($block['settings'] ?? [])) }} {{ $identity['class'] }}"@if ($identity['id'] !== '') id="{{ $identity['id'] }}"@endif data-pb-path="{{ (string) $loop->index }}">
+    @php($identityAttrs = \Elearnac\PageBuilder\Support\ElementAttributes::attributes((array) ($block['settings'] ?? [])))
+    <div class="pb-block {{ $fullWidth ? 'pb-block-full' : '' }} {{ \Elearnac\PageBuilder\Support\StructuralClasses::itemClasses((string) ($block['type'] ?? ''), (array) ($block['settings'] ?? [])) }} {{ $identity['class'] }}"{!! $identityAttrs !!} data-pb-path="{{ (string) $loop->index }}">
         @livewire('page-builder.component.'.$blockType, $registry->mountProps($blockType, [
             'settings' => array_merge((array) ($block['settings'] ?? []), ['page_id' => $pageId]),
             'children' => $block['children'] ?? [],

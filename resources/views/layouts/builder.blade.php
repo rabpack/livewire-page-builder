@@ -118,6 +118,7 @@
     <script src="{{ asset('assets/js/hls.js') }}"></script>
     <script src="{{ asset('assets/js/swiper-bundle.min.js') }}"></script>
     @include('page-builder::components.partials.product-slider-runtime')
+    @include('page-builder::components.partials.interactions-runtime')
     <script data-page-builder-echo-stub>
         if (! window.Echo) {
             const channel = { listen: () => channel, stopListening: () => channel, notification: () => channel, whisper: () => channel };

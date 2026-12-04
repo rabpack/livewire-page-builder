@@ -22,12 +22,13 @@
     // The frame is also where the element's public identity lives, so the id
     // and the custom classes behave exactly like on the published page.
     $identity = \Elearnac\PageBuilder\Support\ElementAttributes::of((array) ($block['settings'] ?? []));
+    $identityAttrs = \Elearnac\PageBuilder\Support\ElementAttributes::attributes((array) ($block['settings'] ?? []));
     // Grid parents (rows, slotted columns) hang their insert strips on the
     // frame edges instead of laying out drop zones as extra grid cells.
     $edgeAfter = $parentIsGrid ?? false ? $index + 1 : null;
     $edgeBefore = $parentIsGrid ?? false ? $edgeBeforeIndex ?? null : null;
 @endphp
-<div class="pb-block group pb-grid-frame {{ $gridZone ? 'pb-grid-child' : '' }} {{ is_array($canvasPosition) ? 'pb-free-item' : '' }} {{ $visible ? '' : 'pb-block-hidden' }} {{ $structural }} {{ $identity['class'] }}"@if ($identity['id'] !== '') id="{{ $identity['id'] }}"@endif
+<div class="pb-block group pb-grid-frame {{ $gridZone ? 'pb-grid-child' : '' }} {{ is_array($canvasPosition) ? 'pb-free-item' : '' }} {{ $visible ? '' : 'pb-block-hidden' }} {{ $structural }} {{ $identity['class'] }}"{!! $identityAttrs !!}
      x-data="{ selected: {{ $isSelected ? 'true' : 'false' }} }"
      :class="selected && 'pb-block-selected'"
      @pb-select.window="selected = $event.detail.path === '{{ $path }}'"

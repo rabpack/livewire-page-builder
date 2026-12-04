@@ -120,6 +120,14 @@
             @include('page-builder::builder.partials.slider-items-field')
             @break
 
+        @case('menu_items')
+            @include('page-builder::builder.partials.menu-items-field', ['settingsPath' => $fieldPath])
+            @break
+
+        @case('interactions')
+            @include('page-builder::builder.partials.interactions-field', ['settingsPath' => $fieldPath])
+            @break
+
         @case('slider_card')
             @include('page-builder::builder.partials.slider-card-field')
             @break

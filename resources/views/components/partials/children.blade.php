@@ -68,8 +68,9 @@
             @php
                 $childGridStyle = $gridZone ? app(\Elearnac\PageBuilder\Services\ResponsiveSettings::class)->childVariables($child['settings']) : '';
                 $childIdentity = \Elearnac\PageBuilder\Support\ElementAttributes::of((array) ($child['settings'] ?? []));
+                $childAttrs = \Elearnac\PageBuilder\Support\ElementAttributes::attributes((array) ($child['settings'] ?? []));
             @endphp
-    <div class="pb-block {{ $gridZone ? 'pb-grid-child' : '' }} {{ $freeBoard ? 'pb-free-item' : '' }} {{ \Elearnac\PageBuilder\Support\StructuralClasses::itemClasses((string) ($child['type'] ?? ''), (array) ($child['settings'] ?? [])) }} {{ $childIdentity['class'] }}"@if ($childIdentity['id'] !== '') id="{{ $childIdentity['id'] }}"@endif data-pb-path="{{ $childPath }}" style="{{ trim($childGridStyle.' '.$canvasStyle) }}">
+    <div class="pb-block {{ $gridZone ? 'pb-grid-child' : '' }} {{ $freeBoard ? 'pb-free-item' : '' }} {{ \Elearnac\PageBuilder\Support\StructuralClasses::itemClasses((string) ($child['type'] ?? ''), (array) ($child['settings'] ?? [])) }} {{ $childIdentity['class'] }}"{!! $childAttrs !!} data-pb-path="{{ $childPath }}" style="{{ trim($childGridStyle.' '.$canvasStyle) }}">
                 @livewire('page-builder.component.'.$child['type'], app(\Elearnac\PageBuilder\ComponentRegistry::class)->mountProps($child['type'], [
                     'settings' => $child['settings'],
                     'children' => $child['children'] ?? [],
