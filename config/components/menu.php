@@ -14,7 +14,7 @@ $base = static function (array $field): array {
     return $field;
 };
 
-$menuItemFields = [
+$sourceFields = [
     'menu_source' => $base(Fields::select('منبع آیتم‌ها', [
         'manual' => 'ساخت دستی — خودم می‌سازم',
         'categories' => 'دسته‌بندی‌های سایت',
@@ -26,14 +26,9 @@ $menuItemFields = [
         'section' => 'content',
         'visible_when' => ['key' => 'menu_source', 'value' => 'manual', 'default' => 'manual'],
     ]),
-    'trigger' => $base(Fields::select('باز شدن زیرمنو', [
-        'hover' => 'با حرکت ماوس (هاور)',
-        'click' => 'با کلیک',
-    ], 'hover')),
-    'show_icons' => $base(Fields::switch('نمایش آیکون کنار آیتم‌ها', true)),
 ];
 
-$menuStyleFields = [
+$hoverFields = [
     'hover_style' => Fields::select('حالت هاور آیتم', [
         'background' => 'پس‌زمینه رنگی',
         'underline' => 'خط زیر آیتم',
@@ -58,57 +53,91 @@ $panelFields = [
 ];
 
 $barFields = Fields::merge(
-    $menuItemFields,
+    $sourceFields,
     [
-        'menu_mode' => $base(Fields::select('نوع منو', [
-            'simple' => 'منوی ساده (لیست کشویی)',
-            'mega' => 'مگا منو (چند ستونه)',
-        ], 'simple')),
+        'trigger' => $base(Fields::select('باز شدن زیرمنو', [
+            'hover' => 'با حرکت ماوس (هاور)',
+            'click' => 'با کلیک',
+        ], 'hover')),
+        'show_icons' => $base(Fields::switch('نمایش آیکون کنار آیتم‌ها', true)),
+        'burger_label' => $base(Fields::text('متن دکمه منو در موبایل', 'منو')),
+        'burger_icon' => $base(Fields::text('آیکون دکمه منو (far fa-…)', 'far fa-bars')),
     ],
     $panelFields,
-    $menuStyleFields,
+    $hoverFields,
+    [
+        'drawer_width' => Fields::number('عرض کشوی موبایل (px)', 320, 'style', 240, 480),
+        'burger_color' => Fields::color('رنگ دکمه منو', '#0f172a', 'style'),
+        'burger_bg' => Fields::color('پس‌زمینه دکمه منو', '#ffffff', 'style'),
+    ],
     ['styles' => Fields::styles()]
 );
 
-$sideFields = Fields::merge(
-    $menuItemFields,
+// No panel controls: when this element hangs under a bar item, the skin of the
+// opened area belongs to the bar that hosts it.
+$verticalFields = Fields::merge(
+    $sourceFields,
     [
         'accordion' => $base(Fields::switch('آکاردئونی (باز شدن یکی، بستن بقیه)', true)),
+        'show_icons' => $base(Fields::switch('نمایش آیکون کنار آیتم‌ها', true)),
     ],
     [
         'indent' => Fields::number('تورفتگی هر سطح (px)', 14, 'style', 0, 60),
-        'panel_bg' => Fields::color('رنگ پس‌زمینه منو', '#ffffff', 'style'),
-        'panel_bg_dark' => Fields::color('رنگ منو در حالت تاریک', '#0f172a', 'style'),
-        'panel_border' => Fields::color('رنگ حاشیه منو', '#e2e8f0', 'style'),
-        'panel_padding' => Fields::number('فاصله داخلی (px)', 10, 'style', 0, 60),
-        'panel_radius' => Fields::number('گردی گوشه (px)', 14, 'style', 0, 60),
-        'panel_width' => Fields::number('عرض (px، 0 = خودکار)', 0, 'style', 0, 900),
     ],
-    $menuStyleFields,
+    $hoverFields,
+    ['styles' => Fields::styles()]
+);
+
+$megaFields = Fields::merge(
+    $sourceFields,
+    [
+        'show_icons' => $base(Fields::switch('نمایش آیکون کنار آیتم‌ها', true)),
+    ],
+    [
+        'columns' => Fields::number('تعداد ستون‌ها (0 = خودکار)', 0, 'style', 0, 8),
+        'column_min' => Fields::number('حداقل عرض ستون (px)', 200, 'style', 140, 480),
+        'indent' => Fields::number('تورفتگی زیرمجموعه‌ها (px)', 14, 'style', 0, 60),
+        'heading_color' => Fields::color('رنگ تیتر ستون‌ها', '#0f172a', 'style'),
+        'heading_size' => Fields::number('اندازه تیتر ستون (px)', 15, 'style', 10, 30),
+    ],
+    $panelFields,
+    $hoverFields,
     ['styles' => Fields::styles()]
 );
 
 return [
     'menu' => ComponentBlueprint::make(
-        'منوی افقی',
+        'منو',
         'منو',
         'far fa-bars',
         'menu',
         $barFields,
         [
+            'children' => true,
             'variant' => 'menu',
-            'description' => 'منوی افقی با زیرمنوی ساده یا مگا منو؛ از دسته‌بندی‌های سایت بخوانید یا خودتان بسازید.',
+            'description' => 'منوی افقی با زیرمنوی متصل به المان فرزند؛ در موبایل خودکار به دکمه و کشوی کناری تبدیل میشود.',
         ]
     ),
-    'side-menu' => ComponentBlueprint::make(
-        'منوی کناری',
+    'vertical-menu' => ComponentBlueprint::make(
+        'منوی عمودی',
         'منو',
         'far fa-stream',
-        'side-menu',
-        $sideFields,
+        'vertical-menu',
+        $verticalFields,
         [
-            'variant' => 'side-menu',
-            'description' => 'منوی عمودی/کناری با زیرمنوهای آکاردئونی؛ برای ستون کناری صفحات.',
+            'variant' => 'vertical-menu',
+            'description' => 'منوی عمودی با زیرمنوهای آکاردئونی و تورفتگی نامحدود؛ برای ستون کناری یا زیرمنوی یک آیتم منو.',
+        ]
+    ),
+    'mega-menu' => ComponentBlueprint::make(
+        'مگا منو',
+        'منو',
+        'far fa-columns',
+        'mega-menu',
+        $megaFields,
+        [
+            'variant' => 'mega-menu',
+            'description' => 'مگا منوی چندستونه مثل سایت؛ هر آیتم بالایی یک ستون میشود و زیرمجموعه‌هایش لینکهای همان ستون.',
         ]
     ),
 ];

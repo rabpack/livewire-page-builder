@@ -6,6 +6,28 @@
     $items = (array) data_get($document, $readPath, []);
     $canIndent = [\Elearnac\PageBuilder\Support\MenuItems::class, 'canIndent'];
     $canOutdent = [\Elearnac\PageBuilder\Support\MenuItems::class, 'canOutdent'];
+
+    // Only the horizontal bar hangs child elements under its top items, so the
+    // per-row picker is offered there and nowhere else.
+    $menuItems = \Elearnac\PageBuilder\Support\MenuItems::class;
+    $isBar = (string) data_get($document, (string) $selected.'.type') === 'menu';
+    $menuChildren = (array) data_get($document, (string) $selected.'.children', []);
+    $submenuOptions = $isBar ? $menuItems::submenuOptions($menuChildren) : [];
+    $layerNames = app(\Elearnac\PageBuilder\Services\LayerNavigator::class);
+    $submenuLabels = [];
+    foreach (array_keys($submenuOptions) as $childIndex) {
+        $submenuLabels[$childIndex] = $layerNames->labelOf((array) $menuChildren[$childIndex]);
+    }
+    $submenuKind = ['mega-menu' => 'مگا منو', 'vertical-menu' => 'منوی عمودی'];
+    $submenuChoices = [];
+    foreach ($submenuOptions as $childIndex => $childType) {
+        $childLabel = $submenuLabels[$childIndex];
+        $childKind = $submenuKind[$childType] ?? $childType;
+        $submenuChoices[] = [
+            'value' => $childIndex,
+            'text' => ($childIndex + 1).'. '.($childLabel === $childKind ? $childLabel : $childLabel.' — '.$childKind),
+        ];
+    }
 @endphp
 <div class="space-y-2" data-pb-menu-items>
     @forelse ($items as $index => $item)
@@ -58,6 +80,20 @@
                            class="w-full rounded-md border border-slate-200 bg-white px-2 py-1.5 text-[11px] ltr:text-left dark:border-slate-700 dark:bg-slate-900">
                 </div>
             </div>
+
+            @if ($isBar && $depth === 0)
+                <label class="mb-1 mt-1.5 block text-[10px] font-bold text-slate-500 dark:text-slate-400">زیرمنوی این آیتم</label>
+                <select wire:model.live="{{ $settingsPath }}.{{ $rowIndex }}.submenu" data-pb-menu-submenu
+                        class="w-full rounded-md border border-slate-200 bg-white px-2 py-1.5 text-[11px] dark:border-slate-700 dark:bg-slate-900">
+                    <option value="">بدون زیرمنو — از ردیفهای تورفتار زیر همین آیتم</option>
+                    @foreach ($submenuChoices as $choice)
+                        <option value="{{ $choice['value'] }}">{{ $choice['text'] }}</option>
+                    @endforeach
+                </select>
+                @if ($submenuOptions === [])
+                    <p class="mt-1 text-[10px] leading-5 text-slate-400">برای انتخاب زیرمنو، ابتدا یک «منوی عمودی» یا «مگا منو» را داخل این المان منو بکشید.</p>
+                @endif
+            @endif
         </div>
     @empty
         <p class="rounded-lg border border-dashed border-slate-300 p-3 text-center text-[10px] text-slate-400">

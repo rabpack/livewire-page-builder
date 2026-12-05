@@ -11,7 +11,7 @@ use Elearnac\PageBuilder\Support\MenuItems;
  */
 final class MenuSource
 {
-    /** @return array<int, array{label: string, url: string, icon: string, depth: int, children: array}> */
+    /** @return array<int, array{label: string, url: string, icon: string, depth: int, submenu: int|null, children: array}> */
     public function tree(array $settings): array
     {
         $rows = (string) ($settings['menu_source'] ?? 'manual') === 'categories'

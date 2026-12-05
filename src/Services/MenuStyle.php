@@ -6,28 +6,47 @@ namespace Elearnac\PageBuilder\Services;
  * Compiles the menu-specific appearance settings into one scoped CSS
  * string. Every value is sanitised here, so the blade can emit the result
  * with a single {!! !!} and never parse colour or size input itself.
+ *
+ * Three shapes share the item/panel skin:
+ *  - bar      horizontal list that folds into a burger + drawer under 768px;
+ *  - vertical accordion tree (standalone or hung under a bar item);
+ *  - mega     multi-column block (standalone or hung under a bar item).
  */
 final class MenuStyle
 {
     /** Hover treatments offered in the sidebar, in menu order. */
     public const HOVER_STYLES = ['background', 'underline', 'pill', 'color'];
 
+    public const VARIANTS = ['bar', 'vertical', 'mega'];
+
+    /** Below this width the horizontal menu folds into a drawer. */
+    public const MOBILE_QUERY = 'max-width:767px';
+
     public function css(string $scope, array $settings, string $variant): string
     {
+        $variant = in_array($variant, self::VARIANTS, true) ? $variant : 'bar';
         $hoverStyle = in_array($settings['hover_style'] ?? '', self::HOVER_STYLES, true)
             ? $settings['hover_style']
             : 'background';
 
-        $vars = $this->variables($settings);
-        $rules = [$scope.'{'.$vars.'}', $scope.' [x-cloak]{display:none!important}'];
-        $rules[] = $scope.' .pb-menu-empty{padding:10px 14px;font-size:14px;color:#64748b;list-style:none}';
-        $rules[] = $this->itemRules($scope, $hoverStyle, $settings);
-        $rules[] = $this->panelRules($scope, $settings);
+        $rules = [
+            $scope.'{'.$this->variables($settings).'}',
+            $scope.' [x-cloak]{display:none!important}',
+            $scope.' .pb-menu-empty{padding:10px 14px;font-size:14px;color:#64748b;list-style:none}',
+            $this->itemRules($scope, $hoverStyle, $settings),
+            $this->rowsRules($scope),
+            $this->chevronRules($scope),
+        ];
 
         if ($variant === 'bar') {
+            $rules[] = $this->panelRules($scope);
             $rules[] = $this->barRules($scope, $settings);
+            $rules[] = $this->burgerRules($scope);
+            $rules[] = $this->drawerRules($scope);
+        } elseif ($variant === 'vertical') {
+            $rules[] = $this->verticalRules($scope);
         } else {
-            $rules[] = $this->sideRules($scope, $settings);
+            $rules[] = $this->megaRules($scope, $settings);
         }
 
         return implode("\n", $rules);
@@ -35,6 +54,8 @@ final class MenuStyle
 
     private function variables(array $settings): string
     {
+        $columns = max(0, min(8, (int) ($settings['columns'] ?? 0)));
+
         return implode('', [
             '--pbm-px:'.self::px($settings['item_padding_x'] ?? 14).';',
             '--pbm-py:'.self::px($settings['item_padding_y'] ?? 9).';',
@@ -49,6 +70,13 @@ final class MenuStyle
             '--pbm-panel-bg:'.self::color($settings['panel_bg'] ?? '', '#ffffff').';',
             '--pbm-panel-bg-dark:'.self::color($settings['panel_bg_dark'] ?? '', '#0f172a').';',
             '--pbm-panel-border:'.self::color($settings['panel_border'] ?? '', '#e2e8f0').';',
+            '--pbm-drawer-w:'.self::px($settings['drawer_width'] ?? 320).';',
+            '--pbm-burger-bg:'.self::color($settings['burger_bg'] ?? '', '#ffffff').';',
+            '--pbm-burger-color:'.self::color($settings['burger_color'] ?? '', '#0f172a').';',
+            '--pbm-col-min:'.self::px($settings['column_min'] ?? 200).';',
+            '--pbm-heading-color:'.self::color($settings['heading_color'] ?? '', '#0f172a').';',
+            '--pbm-heading-size:'.self::px($settings['heading_size'] ?? 15).';',
+            $columns > 0 ? '--pbm-cols:'.$columns.';' : '',
         ]);
     }
 
@@ -59,22 +87,41 @@ final class MenuStyle
             .'font-size:var(--pbm-font);transition:background .18s ease,color .18s ease,box-shadow .18s ease}';
 
         $hoverColor = self::color($settings['hover_color'] ?? '', '#18b7a5');
-        $rule .= match ($hoverStyle) {
+
+        return $rule.match ($hoverStyle) {
             'underline' => $scope.' .pb-menu-item:hover{box-shadow:inset 0 -2px 0 '.$hoverColor.'}',
             'pill' => $scope.' .pb-menu-item:hover{background:'.$hoverColor.';color:#fff}',
             'color' => $scope.' .pb-menu-item:hover{color:'.$hoverColor.'}',
             default => $scope.' .pb-menu-item:hover{background:'.$hoverColor.';color:#fff}',
         };
-
-        return $rule;
     }
 
-    private function panelRules(string $scope, array $settings): string
+    /**
+     * Nested rows are always expanded: they fill a bar panel when no child
+     * element is attached, and they are a mega column's link list.
+     */
+    private function rowsRules(string $scope): string
+    {
+        return $scope.' .pb-menu-rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}'
+            .$scope.' .pb-menu-rows .pb-menu-rows{padding-inline-start:var(--pbm-indent)}'
+            .$scope.' .pb-menu-rows .pb-menu-item{font-size:calc(var(--pbm-font) - 1px);opacity:.92;white-space:normal}';
+    }
+
+    /** One chevron rule shared by the bar and the accordion. */
+    private function chevronRules(string $scope): string
+    {
+        return $scope.' .pb-menu-chevron{margin-inline-start:auto;transition:transform .18s ease}'
+            .$scope.' .pb-menu-item[aria-expanded="true"] .pb-menu-chevron{transform:rotate(180deg)}';
+    }
+
+    private function panelRules(string $scope): string
     {
         return $scope.' .pb-menu-panel{padding:var(--pbm-panel-pad);border-radius:var(--pbm-panel-radius);'
             .'background:var(--pbm-panel-bg);border:1px solid var(--pbm-panel-border)}'
             .'.dark '.$scope.' .pb-menu-panel{background:var(--pbm-panel-bg-dark)}'
-            .$scope.' .pb-menu-panel .pb-menu-item{width:100%}';
+            .$scope.' .pb-menu-panel .pb-menu-item{width:100%}'
+            .$scope.' .pb-menu-hint{margin:0;font-size:13px;line-height:1.9;color:#64748b}'
+            .'.dark '.$scope.' .pb-menu-hint{color:#94a3b8}';
     }
 
     private function barRules(string $scope, array $settings): string
@@ -82,35 +129,92 @@ final class MenuStyle
         $width = (int) ($settings['panel_width'] ?? 0);
         $widthRule = $width > 0 ? 'min-width:var(--pbm-panel-w);' : '';
 
-        return $scope.' .pb-menu-bar-list{display:flex;flex-wrap:wrap;align-items:center;gap:var(--pbm-gap);list-style:none;margin:0;padding:0}'
+        return $scope.'{position:relative}'
+            .$scope.' .pb-menu-bar-list{display:flex;flex-wrap:wrap;align-items:center;gap:var(--pbm-gap);'
+                .'list-style:none;margin:0;padding:0}'
             .$scope.' .pb-menu-node{position:relative;list-style:none}'
-            .$scope.' [aria-expanded="true"]>.pb-menu-item .pb-menu-chevron{transform:rotate(180deg)}'
+            // A mega child stops being the anchor: its panel then resolves
+            // against the bar root, so it spans the whole navigation width
+            // instead of the width of one item.
+            .$scope.' .pb-menu-node-mega{position:static}'
             .$scope.' .pb-menu-panel{position:absolute;top:100%;inset-inline-start:0;'.$widthRule
-            .'margin-top:8px;box-shadow:0 18px 40px rgba(15,23,42,.16);z-index:40}'
-            .$scope.' .pb-menu-mega{display:flex;gap:18px}'
-            .$scope.' .pb-menu-col{min-width:190px;display:flex;flex-direction:column;gap:2px}'
-            .$scope.' .pb-menu-col>.pb-menu-item{font-weight:700}'
-            .$scope.' .pb-menu-sub{display:flex;flex-direction:column;gap:2px}'
-            .$scope.' .pb-menu-group{display:flex;flex-direction:column;gap:2px}'
-            .$scope.' .pb-menu-sub .pb-menu-item{padding-inline-start:calc(var(--pbm-px) + 10px)}'
-            .$scope.' .pb-menu-subsub .pb-menu-item{padding-inline-start:calc(var(--pbm-px) + 26px);font-size:13px;opacity:.85}';
+                .'box-shadow:0 18px 40px rgba(15,23,42,.16);z-index:40}'
+            .$scope.' .pb-menu-node-mega>.pb-menu-panel{inset-inline:0;min-width:0}'
+            .$scope.' .pb-mega-cols{display:flex;flex-wrap:wrap;gap:20px}'
+            .$scope.' .pb-mega-col{min-width:var(--pbm-col-min);flex:1 1 var(--pbm-col-min);'
+                .'display:flex;flex-direction:column;gap:4px}'
+            .$scope.' .pb-mega-heading{font-weight:700;color:var(--pbm-heading-color);font-size:var(--pbm-heading-size)}';
     }
 
-    private function sideRules(string $scope, array $settings): string
+    private function burgerRules(string $scope): string
     {
-        return $scope.' .pb-menu-list{gap:var(--pbm-gap);list-style:none;margin:0;padding:0}'
+        // The backdrop carries no default display: x-cloak hides it before
+        // Alpine boots and x-show owns it from then on.
+        return $scope.' .pb-menu-burger{display:none;align-items:center;gap:8px;padding:10px 16px;'
+            .'border:1px solid var(--pbm-panel-border);border-radius:var(--pbm-radius);'
+            .'background:var(--pbm-burger-bg);color:var(--pbm-burger-color);font-size:var(--pbm-font);cursor:pointer}'
+            .$scope.' .pb-menu-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:55}';
+    }
+
+    /**
+     * Under 768px the horizontal list becomes a fixed drawer. The transform
+     * is decided by three rules of equal specificity, so their order is
+     * load-bearing: base → RTL mirror → open state → builder edit mode.
+     */
+    private function drawerRules(string $scope): string
+    {
+        $flush = 'position:static;inset-block:auto;width:auto;flex-direction:row;flex-wrap:wrap;'
+            .'align-items:center;gap:var(--pbm-gap);padding:0;overflow:visible;background:transparent;'
+            .'box-shadow:none;transform:none;transition:none';
+
+        return '@media('.self::MOBILE_QUERY.'){'
+            .$scope.' .pb-menu-burger{display:flex}'
+            .$scope.' .pb-menu-bar-list{position:fixed;inset-block:0;inset-inline-start:0;width:var(--pbm-drawer-w);'
+                .'flex-direction:column;align-items:stretch;gap:2px;padding:14px;overflow-y:auto;'
+                .'background:var(--pbm-panel-bg);box-shadow:0 0 40px rgba(15,23,42,.25);'
+                .'transform:translateX(-100%);transition:transform .25s ease;z-index:60}'
+            .'.dark '.$scope.' .pb-menu-bar-list{background:var(--pbm-panel-bg-dark)}'
+            .'[dir="rtl"] '.$scope.' .pb-menu-bar-list{transform:translateX(100%)}'
+            .$scope.' .pb-menu-bar-list.pb-menu-is-open{transform:none}'
+            .$scope.' .pb-menu-node{width:100%}'
+            .$scope.' .pb-menu-panel{position:static;box-shadow:none;margin-top:4px}'
+            // The builder always previews the desktop row, whatever its width.
+            .$scope.'.pb-menu-edit .pb-menu-bar-list{'.$flush.'}'
+            .$scope.'.pb-menu-edit .pb-menu-node{width:auto}'
+            .$scope.'.pb-menu-edit .pb-menu-panel{position:absolute;box-shadow:0 18px 40px rgba(15,23,42,.16);margin-top:0}'
+            .$scope.'.pb-menu-edit .pb-menu-burger,.pb-menu-edit .pb-menu-backdrop{display:none!important}'
+            .'}';
+    }
+
+    private function verticalRules(string $scope): string
+    {
+        return $scope.' .pb-menu-list{gap:var(--pbm-gap);list-style:none;margin:0;padding:0;'
+            .'display:flex;flex-direction:column}'
+            .$scope.' .pb-menu-children{list-style:none;margin:0;padding-inline-start:var(--pbm-indent);'
+                .'display:flex;flex-direction:column;gap:2px}'
             .$scope.' .pb-menu-node{display:flex;flex-direction:column;gap:2px;list-style:none}'
-            .$scope.' .pb-menu-children{list-style:none;margin:0;padding-inline-start:var(--pbm-indent);display:flex;flex-direction:column;gap:2px}'
-            .$scope.' .pb-menu-item{justify-content:flex-start;width:100%}'
-            .$scope.' .pb-menu-chevron{margin-inline-start:auto;transition:transform .18s ease}'
-            .$scope.' [aria-expanded="true"]>.pb-menu-item .pb-menu-chevron{transform:rotate(-90deg)}';
+            .$scope.' .pb-menu-item{justify-content:flex-start;width:100%;white-space:normal}'
+            .$scope.' .pb-menu-item[aria-expanded="true"] .pb-menu-chevron{transform:rotate(-90deg)}';
+    }
+
+    private function megaRules(string $scope, array $settings): string
+    {
+        $columns = max(0, min(8, (int) ($settings['columns'] ?? 0)));
+        $fixed = $columns > 0
+            ? $scope.' .pb-mega-col{flex:0 0 calc((100% - 20px * (var(--pbm-cols) - 1)) / var(--pbm-cols));min-width:0}'
+            : '';
+
+        return $scope.' .pb-mega-cols{display:flex;flex-wrap:wrap;gap:20px}'
+            .$scope.' .pb-mega-col{min-width:var(--pbm-col-min);flex:1 1 var(--pbm-col-min);'
+                .'display:flex;flex-direction:column;gap:4px}'
+            .$fixed
+            .$scope.' .pb-mega-heading{font-weight:700;color:var(--pbm-heading-color);font-size:var(--pbm-heading-size)}'
+            .$scope.' .pb-menu-item{white-space:normal}';
     }
 
     private static function px(mixed $value): string
     {
-        $number = (int) $value;
-
-        return max(0, min(400, $number)).'px';
+        return max(0, min(1200, (int) $value)).'px';
     }
 
     private static function color(mixed $value, string $fallback = '#ffffff'): string

@@ -24,11 +24,19 @@
 
     // A target is either an HTML id the owner gave a block ("#cta") or the
     // block's document path ("0.children.2"), both rendered as data-pb-path.
-    const findTarget = (rule) => {
+    // Duplicating a block duplicates its id too, so EVERY match is driven —
+    // not just the first one in the document.
+    const findTargets = (rule) => {
         const raw = String(rule.target || '').trim();
-        if (raw === '') return null;
-        if (raw.charAt(0) === '#') return document.querySelector(raw);
-        return document.querySelector('[data-pb-path="' + raw.replace(/"/g, '\\"') + '"]');
+        if (raw === '') return [];
+        const selector = raw.charAt(0) === '#'
+            ? raw
+            : '[data-pb-path="' + raw.replace(/"/g, '\\"') + '"]';
+        try {
+            return Array.prototype.slice.call(document.querySelectorAll(selector));
+        } catch (error) {
+            return [];
+        }
     };
 
     const setVisible = (element, visible) => element.classList.toggle(HIDDEN, ! visible);
@@ -41,14 +49,13 @@
             return;
         }
 
-        const element = findTarget(rule);
-        if (! element) return;
-
-        if (action === 'show') setVisible(element, enter);
-        else if (action === 'hide') setVisible(element, ! enter);
-        else if (action === 'toggle') setVisible(element, element.classList.contains(HIDDEN));
-        else if (action === 'toggle-class' && rule.class) element.classList.toggle(String(rule.class), enter);
-        else if (action === 'scroll' && enter) element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        findTargets(rule).forEach((element) => {
+            if (action === 'show') setVisible(element, enter);
+            else if (action === 'hide') setVisible(element, ! enter);
+            else if (action === 'toggle') setVisible(element, element.classList.contains(HIDDEN));
+            else if (action === 'toggle-class' && rule.class) element.classList.toggle(String(rule.class), enter);
+            else if (action === 'scroll' && enter) element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
     };
 
     // A second click on a "show" rule would otherwise do nothing: for a click

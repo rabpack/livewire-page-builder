@@ -51,12 +51,41 @@ final class LayerNavigator
 
     private function label(array $block, array $definition, string $path): string
     {
+        $plain = $this->plainLabel($block);
+        if ($plain !== '') {
+            return $plain;
+        }
+
+        $fallback = (string) ($definition['label'] ?? $block['type']);
+
+        return $fallback.' #'.(explode('.', $path)[0] + 1);
+    }
+
+    /**
+     * Name of a single block when only that block is at hand (no document
+     * path). Used where a child element is referenced by index — the menu's
+     * per-item submenu picker — so both places read names identically.
+     */
+    public function labelOf(array $block): string
+    {
+        $plain = $this->plainLabel($block);
+        if ($plain !== '') {
+            return $plain;
+        }
+
+        $definition = $this->registry->get((string) ($block['type'] ?? '')) ?: [];
+
+        return (string) ($definition['label'] ?? ($block['type'] ?? ''));
+    }
+
+    /** Custom label → the first settings value that reads like a title. */
+    private function plainLabel(array $block): string
+    {
         $custom = trim((string) ($block['label'] ?? ''));
         if ($custom !== '') {
             return $custom;
         }
 
-        $fallback = (string) ($definition['label'] ?? $block['type']);
         foreach (['title', 'heading', 'text', 'body', 'label'] as $key) {
             $value = trim(strip_tags((string) data_get($block, 'settings.'.$key, '')));
             if ($value !== '') {
@@ -64,6 +93,6 @@ final class LayerNavigator
             }
         }
 
-        return $fallback.' #'.(explode('.', $path)[0] + 1);
+        return '';
     }
 }

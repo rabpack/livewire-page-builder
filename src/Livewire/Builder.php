@@ -19,6 +19,7 @@ use Elearnac\PageBuilder\Services\AssetStorage;
 use Elearnac\PageBuilder\Services\DocumentTree;
 use Elearnac\PageBuilder\Services\FieldPresentation;
 use Elearnac\PageBuilder\Services\FontRegistry;
+use Elearnac\PageBuilder\Services\MenuSubmenuRefs;
 use Elearnac\PageBuilder\Services\RevisionService;
 use Elearnac\PageBuilder\Services\SliderSourceCatalog;
 use Elearnac\PageBuilder\Services\UndoStack;
@@ -771,6 +772,7 @@ class Builder extends Component
             return;
         }
 
+        $this->adjustMenuSubmenus($parent, fn (array $items) => MenuSubmenuRefs::childInserted($items, $index));
         $this->selected = $this->tree()->insert($this->document, $parent, $index, $block);
         if ($position !== null) {
             $this->placeCanvasChild($this->selected, $position);
@@ -1156,10 +1158,63 @@ class Builder extends Component
         $this->persistPage();
     }
 
+    /**
+     * Rewrites the `submenu` child indexes of the menu at $menuPath so every
+     * item keeps pointing at the same child element after $change reshuffles
+     * that menu's children. Must run BEFORE the document mutation: all paths
+     * and indexes are still the pre-move ones.
+     *
+     * @param  callable(array<int, array<string, mixed>>): array<int, array<string, mixed>>  $change
+     */
+    private function adjustMenuSubmenus(string $menuPath, callable $change): void
+    {
+        if ($menuPath === '' || (string) $this->tree()->value($this->document, $menuPath.'.type') !== 'menu') {
+            return;
+        }
+
+        $items = (array) $this->tree()->value($this->document, $menuPath.'.settings.menu_items', []);
+        $changed = $change($items);
+        if ($changed !== $items) {
+            $this->tree()->setValue($this->document, $menuPath.'.settings.menu_items', $changed);
+        }
+    }
+
+    /**
+     * The same adjustment for a drag: both menus are read in their pre-move
+     * state, so a source and a target that live in one list are handled as a
+     * single move instead of a removal followed by an insertion.
+     */
+    private function adjustMenuSubmenusForMove(string $from, string $parent, int $index): void
+    {
+        // Mirrors the refusals DocumentTree::move() makes, so a move that is
+        // about to be rejected never rewrites the indexes first.
+        if ($from === '' || $from === $parent
+            || $this->tree()->get($this->document, $from) === null
+            || $this->tree()->isDescendant($parent, $from)) {
+            return;
+        }
+
+        $sourceParent = (string) ($this->tree()->parent($from) ?? '');
+        $sourceIndex = $this->tree()->index($from);
+
+        if ($sourceParent === $parent) {
+            $this->adjustMenuSubmenus($parent, fn (array $items) => MenuSubmenuRefs::childMoved(
+                $items,
+                $sourceIndex,
+                $sourceIndex < $index ? $index - 1 : $index,
+            ));
+
+            return;
+        }
+
+        $this->adjustMenuSubmenus($sourceParent, fn (array $items) => MenuSubmenuRefs::childRemoved($items, $sourceIndex));
+        $this->adjustMenuSubmenus($parent, fn (array $items) => MenuSubmenuRefs::childInserted($items, $index));
+    }
+
     public function addMenuItem(): void
     {
         $items = $this->selectedList('menu_items');
-        $items[] = ['label' => 'آیتم جدید', 'url' => '#', 'icon' => '', 'depth' => 0];
+        $items[] = ['label' => 'آیتم جدید', 'url' => '#', 'icon' => '', 'depth' => 0, 'submenu' => null];
         $this->writeSelectedList('menu_items', $items);
     }
 
@@ -1669,7 +1724,15 @@ class Builder extends Component
 
     public function removeBlock(string $path): void
     {
+        if ($this->tree()->get($this->document, $path) === null) {
+            return;
+        }
+
         $this->pushHistory();
+        $this->adjustMenuSubmenus(
+            (string) ($this->tree()->parent($path) ?? ''),
+            fn (array $items) => MenuSubmenuRefs::childRemoved($items, $this->tree()->index($path)),
+        );
         $removed = $this->tree()->remove($this->document, $path);
         if (! $removed) {
             return;
@@ -1695,7 +1758,22 @@ class Builder extends Component
 
     public function moveBlock(string $path, int $direction): void
     {
+        if ($this->tree()->get($this->document, $path) === null) {
+            return;
+        }
+
+        $parent = (string) ($this->tree()->parent($path) ?? '');
+        $index = $this->tree()->index($path);
+        $target = $index + $direction;
+        if ($this->tree()->get($this->document, $this->tree()->childPath($parent, $target)) === null) {
+            return;
+        }
+
         $this->pushHistory();
+        $this->adjustMenuSubmenus(
+            $parent,
+            fn (array $items) => MenuSubmenuRefs::childrenSwapped($items, $index, $target),
+        );
         $moved = $this->tree()->swap($this->document, $path, $direction);
         if ($moved === null) {
             return;
@@ -1706,7 +1784,16 @@ class Builder extends Component
 
     public function duplicateBlock(string $path): void
     {
+        if ($this->tree()->get($this->document, $path) === null) {
+            return;
+        }
+
+        $parent = (string) ($this->tree()->parent($path) ?? '');
         $this->pushHistory();
+        $this->adjustMenuSubmenus(
+            $parent,
+            fn (array $items) => MenuSubmenuRefs::childInserted($items, $this->tree()->index($path) + 1),
+        );
         $copy = $this->tree()->duplicate($this->document, $path);
         if ($copy === null) {
             return;
@@ -1729,6 +1816,7 @@ class Builder extends Component
             return;
         }
 
+        $this->adjustMenuSubmenusForMove($from, $parent, $index);
         $moved = $this->tree()->move($this->document, $from, $parent, $index);
         if ($moved === null) {
             return;
@@ -1779,6 +1867,7 @@ class Builder extends Component
         }
 
         $this->pushHistory();
+        $this->adjustMenuSubmenusForMove($from, $parent, $index);
         $moved = $this->tree()->move($this->document, $from, $parent, $index);
         if ($moved === null) {
             return;
@@ -1958,6 +2047,7 @@ class Builder extends Component
         }
 
         $index = $this->selected === null ? PHP_INT_MAX : $this->tree()->index($this->selected) + 1;
+        $this->adjustMenuSubmenus($parent, fn (array $items) => MenuSubmenuRefs::childInserted($items, $index));
         $this->selected = $this->tree()->insert($this->document, $parent, $index, $copy);
         $this->resetErrorBag();
         $this->persistPage();
