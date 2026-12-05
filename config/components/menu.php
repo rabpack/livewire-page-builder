@@ -28,6 +28,8 @@ $sourceFields = [
     ]),
 ];
 
+// Every colour ships a light + dark twin: the site flips `.dark` on <html>
+// and a menu painted for one theme must not stay unreadable in the other.
 $hoverFields = [
     'hover_style' => Fields::select('حالت هاور آیتم', [
         'background' => 'پس‌زمینه رنگی',
@@ -36,6 +38,7 @@ $hoverFields = [
         'color' => 'فقط تغییر رنگ متن',
     ], 'background', 'style'),
     'hover_color' => Fields::color('رنگ هاور', '#18b7a5', 'style'),
+    'hover_color_dark' => Fields::color('رنگ هاور در حالت تاریک', '#2dd4bf', 'style'),
     'item_padding_x' => Fields::number('فاصله افقی آیتم (px)', 14, 'style', 0, 60),
     'item_padding_y' => Fields::number('فاصله عمودی آیتم (px)', 9, 'style', 0, 40),
     'item_gap' => Fields::number('فاصله بین آیتم‌ها (px)', 4, 'style', 0, 40),
@@ -50,7 +53,23 @@ $panelFields = [
     'panel_bg' => Fields::color('رنگ پس‌زمینه پنل', '#ffffff', 'style'),
     'panel_bg_dark' => Fields::color('رنگ پنل در حالت تاریک', '#0f172a', 'style'),
     'panel_border' => Fields::color('رنگ حاشیه پنل', '#e2e8f0', 'style'),
+    'panel_border_dark' => Fields::color('رنگ حاشیه پنل در حالت تاریک', '#334155', 'style'),
 ];
+
+$showFields = [
+    'show_icons' => $base(Fields::switch('نمایش آیکون کنار آیتم‌ها', true)),
+    'show_text' => $base(Fields::switch('نمایش متن کنار آیتم‌ها', true)),
+];
+
+/** Open/close animation of a submenu, shared by the bar and the accordion. */
+$animationField = $base(Fields::select('انیمیشن باز و بسته شدن زیرمنو', [
+    'fade' => 'محو شدن',
+    'soft' => 'نرم (حرکت از بالا)',
+    'zoom' => 'بزرگ‌نمایی',
+    'slide' => 'لغزش از کنار',
+    'hard' => 'تند و تیز',
+    'none' => 'بدون انیمیشن',
+], 'fade', 'style'));
 
 $barFields = Fields::merge(
     $sourceFields,
@@ -59,16 +78,19 @@ $barFields = Fields::merge(
             'hover' => 'با حرکت ماوس (هاور)',
             'click' => 'با کلیک',
         ], 'hover')),
-        'show_icons' => $base(Fields::switch('نمایش آیکون کنار آیتم‌ها', true)),
+        'animation' => $animationField,
         'burger_label' => $base(Fields::text('متن دکمه منو در موبایل', 'منو')),
         'burger_icon' => $base(Fields::text('آیکون دکمه منو (far fa-…)', 'far fa-bars')),
     ],
+    $showFields,
     $panelFields,
     $hoverFields,
     [
         'drawer_width' => Fields::number('عرض کشوی موبایل (px)', 320, 'style', 240, 480),
         'burger_color' => Fields::color('رنگ دکمه منو', '#0f172a', 'style'),
+        'burger_color_dark' => Fields::color('رنگ دکمه منو در حالت تاریک', '#e2e8f0', 'style'),
         'burger_bg' => Fields::color('پس‌زمینه دکمه منو', '#ffffff', 'style'),
+        'burger_bg_dark' => Fields::color('پس‌زمینه دکمه منو در حالت تاریک', '#0f172a', 'style'),
     ],
     ['styles' => Fields::styles()]
 );
@@ -79,8 +101,9 @@ $verticalFields = Fields::merge(
     $sourceFields,
     [
         'accordion' => $base(Fields::switch('آکاردئونی (باز شدن یکی، بستن بقیه)', true)),
-        'show_icons' => $base(Fields::switch('نمایش آیکون کنار آیتم‌ها', true)),
+        'animation' => $animationField,
     ],
+    $showFields,
     [
         'indent' => Fields::number('تورفتگی هر سطح (px)', 14, 'style', 0, 60),
     ],
@@ -90,14 +113,13 @@ $verticalFields = Fields::merge(
 
 $megaFields = Fields::merge(
     $sourceFields,
-    [
-        'show_icons' => $base(Fields::switch('نمایش آیکون کنار آیتم‌ها', true)),
-    ],
+    $showFields,
     [
         'columns' => Fields::number('تعداد ستون‌ها (0 = خودکار)', 0, 'style', 0, 8),
         'column_min' => Fields::number('حداقل عرض ستون (px)', 200, 'style', 140, 480),
         'indent' => Fields::number('تورفتگی زیرمجموعه‌ها (px)', 14, 'style', 0, 60),
         'heading_color' => Fields::color('رنگ تیتر ستون‌ها', '#0f172a', 'style'),
+        'heading_color_dark' => Fields::color('رنگ تیتر ستون‌ها در حالت تاریک', '#e2e8f0', 'style'),
         'heading_size' => Fields::number('اندازه تیتر ستون (px)', 15, 'style', 10, 30),
     ],
     $panelFields,

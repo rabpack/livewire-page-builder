@@ -3,8 +3,10 @@
     $tree = app(\Elearnac\PageBuilder\Services\MenuSource::class)->tree($settings);
     $accordion = (bool) $setting('accordion', true);
     $showIcons = (bool) $setting('show_icons', true);
+    $menuStyle = app(\Elearnac\PageBuilder\Services\MenuStyle::class);
+    $transition = $menuStyle->transitionAttributes($menuStyle->animation($settings));
     $scopeClass = 'pb-menu-blade-'.substr(md5((string) $path), 0, 10);
-    $css = app(\Elearnac\PageBuilder\Services\MenuStyle::class)->css('.'.$scopeClass, $settings, 'vertical');
+    $css = $menuStyle->css('.'.$scopeClass, $settings, 'vertical');
     $classes = trim('pb-menu pb-menu-vertical '.$catalog->classes($settings));
     $href = static fn (array $node): string => $editable ? '#' : (string) $node['url'];
     $rootKey = $path !== '' ? $path : 'root';

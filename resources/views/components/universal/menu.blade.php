@@ -4,12 +4,14 @@
     $children = (array) $children;
     $trigger = (string) $setting('trigger', 'hover') === 'click' ? 'click' : 'hover';
     $showIcons = (bool) $setting('show_icons', true);
+    $menuStyle = app(\Elearnac\PageBuilder\Services\MenuStyle::class);
+    $transition = $menuStyle->transitionAttributes($menuStyle->animation($settings));
     $burgerLabel = trim(strip_tags((string) $setting('burger_label', 'منو'))) ?: 'منو';
     $burgerIcon = \Elearnac\PageBuilder\Support\MenuItems::safeIcon((string) $setting('burger_icon', 'far fa-bars'));
     // One CSS scope per block instance: several menus on one page must not
     // share their hover colours or drawer width.
     $scopeClass = 'pb-menu-blade-'.substr(md5((string) $path), 0, 10);
-    $css = app(\Elearnac\PageBuilder\Services\MenuStyle::class)->css('.'.$scopeClass, $settings, 'bar');
+    $css = $menuStyle->css('.'.$scopeClass, $settings, 'bar');
     $classes = trim('pb-menu pb-menu-bar '.$catalog->classes($settings).($editable ? ' pb-menu-edit' : ''));
     // In the builder the click must never navigate away from the canvas.
     $href = static fn (array $node): string => $editable ? '#' : (string) $node['url'];
@@ -60,7 +62,7 @@
         <button type="button" class="pb-menu-burger" @click="toggleDrawer()"
             :aria-expanded="drawer ? 'true' : 'false'" aria-haspopup="true" aria-label="{{ $burgerLabel }}">
             @if ($burgerIcon !== '')<i class="{{ $burgerIcon }}"></i>@endif
-            {{ $burgerLabel }}
+            <span class="pb-menu-label">{{ $burgerLabel }}</span>
         </button>
         <div class="pb-menu-backdrop" x-show="drawer" x-cloak @click="drawer = false"></div>
 
@@ -84,14 +86,14 @@
                         @click="tap($event, {{ $index }}, {{ $hasPanel ? 'true' : 'false' }})"
                         @if ($hasPanel) :aria-expanded="open === {{ $index }} ? 'true' : 'false'" @endif>
                         @if ($showIcons && $node['icon'] !== '')<i class="{{ $node['icon'] }}"></i>@endif
-                        {{ $node['label'] }}
+                        <span class="pb-menu-label">{{ $node['label'] }}</span>
                         @if ($hasPanel)<i class="far fa-chevron-down pb-menu-chevron"></i>@endif
                     </a>
 
                     @if ($hasPanel)
-                        <div class="pb-menu-panel" x-show="open === {{ $index }}" x-cloak>
+                        <div class="pb-menu-panel" x-show="open === {{ $index }}" x-cloak{!! $transition !!}>
                             @if ($child === null)
-                                @include('page-builder::components.partials.menu-rows', ['rows' => $kids])
+                                @include('page-builder::components.partials.menu-rows', ['rows' => $kids, 'showIcons' => $showIcons])
                             @elseif ($editable)
                                 <p class="pb-menu-hint">زیرمنوی این آیتم: «{{ $childLabel }}» — فرزندان این المان در پایین صفحه ویرایش میشوند.</p>
                             @else

@@ -21,10 +21,10 @@
                 <div class="pb-mega-col">
                     <a class="pb-menu-item pb-mega-heading" href="{{ $href($node) }}">
                         @if ($showIcons && $node['icon'] !== '')<i class="{{ $node['icon'] }}"></i>@endif
-                        {{ $node['label'] }}
+                        <span class="pb-menu-label">{{ $node['label'] }}</span>
                     </a>
                     @if ($kids !== [])
-                        @include('page-builder::components.partials.menu-rows', ['rows' => $kids])
+                        @include('page-builder::components.partials.menu-rows', ['rows' => $kids, 'showIcons' => $showIcons])
                     @endif
                 </div>
             @endforeach

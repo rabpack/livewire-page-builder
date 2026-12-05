@@ -11,6 +11,8 @@
     $parentKey = $parentKey ?? 'root';
     $showIcons = $showIcons ?? true;
     $href = $href ?? static fn (array $node): string => $editable ? '#' : (string) $node['url'];
+    // The open/close animation the owner picked; '' = «بدون انیمیشن».
+    $transition = $transition ?? '';
     // The caller decides how the child list starts (the accordion binds its
     // x-show here), so exactly ONE <ul> is rendered per level — a wrapper ul
     // would double the indent of every branch below it.
@@ -26,7 +28,7 @@
             <a class="pb-menu-item" href="{{ $href($node) }}"
                 @if ($kids !== []) @click.prevent="toggle('{{ $nodeKey }}')" :aria-expanded="isOpen('{{ $nodeKey }}') ? 'true' : 'false'" @endif>
                 @if ($showIcons && $node['icon'] !== '')<i class="{{ $node['icon'] }}"></i>@endif
-                {{ $node['label'] }}
+                <span class="pb-menu-label">{{ $node['label'] }}</span>
                 @if ($kids !== [])<i class="far fa-chevron-down pb-menu-chevron"></i>@endif
             </a>
             @if ($kids !== [])
@@ -34,7 +36,7 @@
                     'nodes' => $kids,
                     'level' => $level + 1,
                     'parentKey' => $nodeKey,
-                    'ulAttributes' => ' x-show="isOpen(\''.$nodeKey.'\')" x-cloak',
+                    'ulAttributes' => ' x-show="isOpen(\''.$nodeKey.'\')" x-cloak'.$transition,
                 ])
             @endif
         </li>

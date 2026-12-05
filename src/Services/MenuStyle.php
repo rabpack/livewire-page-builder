@@ -11,6 +11,9 @@ namespace Elearnac\PageBuilder\Services;
  *  - bar      horizontal list that folds into a burger + drawer under 768px;
  *  - vertical accordion tree (standalone or hung under a bar item);
  *  - mega     multi-column block (standalone or hung under a bar item).
+ *
+ * Colour settings always come in a light/dark pair: the second half of the
+ * pair is emitted under `.dark`, so one menu stays readable in both themes.
  */
 final class MenuStyle
 {
@@ -21,6 +24,21 @@ final class MenuStyle
 
     /** Below this width the horizontal menu folds into a drawer. */
     public const MOBILE_QUERY = 'max-width:767px';
+
+    /**
+     * Open/close animation presets. `null` (the «none» preset) means no
+     * transition at all. Every entry drives BOTH sides of the pair: the CSS
+     * below and the Alpine `x-transition` attributes from
+     * transitionAttributes().
+     */
+    public const ANIMATIONS = [
+        'fade' => ['duration' => '200ms', 'easing' => 'ease', 'from' => 'opacity:0'],
+        'soft' => ['duration' => '320ms', 'easing' => 'cubic-bezier(.22,1,.36,1)', 'from' => 'opacity:0;transform:translateY(-12px)'],
+        'zoom' => ['duration' => '220ms', 'easing' => 'cubic-bezier(.4,0,.2,1)', 'from' => 'opacity:0;transform:scale(.94)'],
+        'slide' => ['duration' => '280ms', 'easing' => 'ease-out', 'from' => 'opacity:0;transform:translateX(var(--pbm-anim-x,-24px))'],
+        'hard' => ['duration' => '90ms', 'easing' => 'linear', 'from' => 'opacity:0'],
+        'none' => null,
+    ];
 
     public function css(string $scope, array $settings, string $variant): string
     {
@@ -36,6 +54,7 @@ final class MenuStyle
             $this->itemRules($scope, $hoverStyle, $settings),
             $this->rowsRules($scope),
             $this->chevronRules($scope),
+            $this->labelRules($scope, $settings),
         ];
 
         if ($variant === 'bar') {
@@ -43,13 +62,46 @@ final class MenuStyle
             $rules[] = $this->barRules($scope, $settings);
             $rules[] = $this->burgerRules($scope);
             $rules[] = $this->drawerRules($scope);
+            $rules[] = $this->animationRules($scope, $settings);
         } elseif ($variant === 'vertical') {
             $rules[] = $this->verticalRules($scope);
+            $rules[] = $this->animationRules($scope, $settings);
         } else {
             $rules[] = $this->megaRules($scope, $settings);
         }
 
         return implode("\n", $rules);
+    }
+
+    /**
+     * The Alpine attributes that animate one open/close, for the preset the
+     * owner picked. They are emitted as one pre-escaped string so the blade
+     * never has to chain two @if directives back to back.
+     */
+    public function transitionAttributes(string $preset): string
+    {
+        if (! array_key_exists($preset, self::ANIMATIONS) || self::ANIMATIONS[$preset] === null) {
+            return '';
+        }
+
+        return ' x-transition:enter="pb-anim pb-anim-'.$preset.'"'
+            .' x-transition:enter-start="pb-anim-'.$preset.'-start"'
+            .' x-transition:enter-end="pb-anim-end"'
+            .' x-transition:leave="pb-anim pb-anim-'.$preset.'"'
+            .' x-transition:leave-start="pb-anim-end"'
+            .' x-transition:leave-end="pb-anim-'.$preset.'-start"';
+    }
+
+    /** The preset actually in force: an unknown value behaves like «fade». */
+    public function animation(array $settings): string
+    {
+        $preset = $settings['animation'] ?? 'fade';
+
+        if (! is_string($preset) || ! array_key_exists($preset, self::ANIMATIONS)) {
+            return 'fade';
+        }
+
+        return $preset;
     }
 
     private function variables(array $settings): string
@@ -64,17 +116,22 @@ final class MenuStyle
             '--pbm-font:'.self::px($settings['item_font_size'] ?? 15).';',
             '--pbm-indent:'.self::px($settings['indent'] ?? 14).';',
             '--pbm-hover:'.self::color($settings['hover_color'] ?? '', '#18b7a5').';',
+            '--pbm-hover-dark:'.self::color($settings['hover_color_dark'] ?? '', '#2dd4bf').';',
             '--pbm-panel-w:'.self::px($settings['panel_width'] ?? 0).';',
             '--pbm-panel-pad:'.self::px($settings['panel_padding'] ?? 10).';',
             '--pbm-panel-radius:'.self::px($settings['panel_radius'] ?? 14).';',
             '--pbm-panel-bg:'.self::color($settings['panel_bg'] ?? '', '#ffffff').';',
             '--pbm-panel-bg-dark:'.self::color($settings['panel_bg_dark'] ?? '', '#0f172a').';',
             '--pbm-panel-border:'.self::color($settings['panel_border'] ?? '', '#e2e8f0').';',
+            '--pbm-panel-border-dark:'.self::color($settings['panel_border_dark'] ?? '', '#334155').';',
             '--pbm-drawer-w:'.self::px($settings['drawer_width'] ?? 320).';',
             '--pbm-burger-bg:'.self::color($settings['burger_bg'] ?? '', '#ffffff').';',
+            '--pbm-burger-bg-dark:'.self::color($settings['burger_bg_dark'] ?? '', '#0f172a').';',
             '--pbm-burger-color:'.self::color($settings['burger_color'] ?? '', '#0f172a').';',
+            '--pbm-burger-color-dark:'.self::color($settings['burger_color_dark'] ?? '', '#e2e8f0').';',
             '--pbm-col-min:'.self::px($settings['column_min'] ?? 200).';',
             '--pbm-heading-color:'.self::color($settings['heading_color'] ?? '', '#0f172a').';',
+            '--pbm-heading-color-dark:'.self::color($settings['heading_color_dark'] ?? '', '#e2e8f0').';',
             '--pbm-heading-size:'.self::px($settings['heading_size'] ?? 15).';',
             $columns > 0 ? '--pbm-cols:'.$columns.';' : '',
         ]);
@@ -86,14 +143,25 @@ final class MenuStyle
             .'cursor:pointer;white-space:nowrap;padding:var(--pbm-py) var(--pbm-px);border-radius:var(--pbm-radius);'
             .'font-size:var(--pbm-font);transition:background .18s ease,color .18s ease,box-shadow .18s ease}';
 
-        $hoverColor = self::color($settings['hover_color'] ?? '', '#18b7a5');
+        $light = self::color($settings['hover_color'] ?? '', '#18b7a5');
+        $dark = self::color($settings['hover_color_dark'] ?? '', '#2dd4bf');
 
-        return $rule.match ($hoverStyle) {
-            'underline' => $scope.' .pb-menu-item:hover{box-shadow:inset 0 -2px 0 '.$hoverColor.'}',
-            'pill' => $scope.' .pb-menu-item:hover{background:'.$hoverColor.';color:#fff}',
-            'color' => $scope.' .pb-menu-item:hover{color:'.$hoverColor.'}',
-            default => $scope.' .pb-menu-item:hover{background:'.$hoverColor.';color:#fff}',
+        [$lightRule, $darkRule] = match ($hoverStyle) {
+            'underline' => [
+                $scope.' .pb-menu-item:hover{box-shadow:inset 0 -2px 0 '.$light.'}',
+                '.dark '.$scope.' .pb-menu-item:hover{box-shadow:inset 0 -2px 0 '.$dark.'}',
+            ],
+            'color' => [
+                $scope.' .pb-menu-item:hover{color:'.$light.'}',
+                '.dark '.$scope.' .pb-menu-item:hover{color:'.$dark.'}',
+            ],
+            default => [
+                $scope.' .pb-menu-item:hover{background:'.$light.';color:#fff}',
+                '.dark '.$scope.' .pb-menu-item:hover{background:'.$dark.';color:#fff}',
+            ],
         };
+
+        return $rule.$lightRule.$darkRule;
     }
 
     /**
@@ -114,11 +182,25 @@ final class MenuStyle
             .$scope.' .pb-menu-item[aria-expanded="true"] .pb-menu-chevron{transform:rotate(180deg)}';
     }
 
+    /**
+     * «نمایش متن» off = an icon-only menu. The label travels in a span on
+     * every surface (item, row, mega heading, burger), so one rule hides all
+     * of them while the icon and the chevron stay.
+     */
+    private function labelRules(string $scope, array $settings): string
+    {
+        if ((bool) ($settings['show_text'] ?? true)) {
+            return '';
+        }
+
+        return $scope.' .pb-menu-label{display:none}';
+    }
+
     private function panelRules(string $scope): string
     {
         return $scope.' .pb-menu-panel{padding:var(--pbm-panel-pad);border-radius:var(--pbm-panel-radius);'
             .'background:var(--pbm-panel-bg);border:1px solid var(--pbm-panel-border)}'
-            .'.dark '.$scope.' .pb-menu-panel{background:var(--pbm-panel-bg-dark)}'
+            .'.dark '.$scope.' .pb-menu-panel{background:var(--pbm-panel-bg-dark);border-color:var(--pbm-panel-border-dark)}'
             .$scope.' .pb-menu-panel .pb-menu-item{width:100%}'
             .$scope.' .pb-menu-hint{margin:0;font-size:13px;line-height:1.9;color:#64748b}'
             .'.dark '.$scope.' .pb-menu-hint{color:#94a3b8}';
@@ -143,7 +225,8 @@ final class MenuStyle
             .$scope.' .pb-mega-cols{display:flex;flex-wrap:wrap;gap:20px}'
             .$scope.' .pb-mega-col{min-width:var(--pbm-col-min);flex:1 1 var(--pbm-col-min);'
                 .'display:flex;flex-direction:column;gap:4px}'
-            .$scope.' .pb-mega-heading{font-weight:700;color:var(--pbm-heading-color);font-size:var(--pbm-heading-size)}';
+            .$scope.' .pb-mega-heading{font-weight:700;color:var(--pbm-heading-color);font-size:var(--pbm-heading-size)}'
+            .'.dark '.$scope.' .pb-mega-heading{color:var(--pbm-heading-color-dark)}';
     }
 
     private function burgerRules(string $scope): string
@@ -153,6 +236,8 @@ final class MenuStyle
         return $scope.' .pb-menu-burger{display:none;align-items:center;gap:8px;padding:10px 16px;'
             .'border:1px solid var(--pbm-panel-border);border-radius:var(--pbm-radius);'
             .'background:var(--pbm-burger-bg);color:var(--pbm-burger-color);font-size:var(--pbm-font);cursor:pointer}'
+            .'.dark '.$scope.' .pb-menu-burger{background:var(--pbm-burger-bg-dark);color:var(--pbm-burger-color-dark);'
+                .'border-color:var(--pbm-panel-border-dark)}'
             .$scope.' .pb-menu-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:55}';
     }
 
@@ -204,12 +289,43 @@ final class MenuStyle
             ? $scope.' .pb-mega-col{flex:0 0 calc((100% - 20px * (var(--pbm-cols) - 1)) / var(--pbm-cols));min-width:0}'
             : '';
 
-        return $scope.' .pb-mega-cols{display:flex;flex-wrap:wrap;gap:20px}'
+        // Standalone, the mega is its own card (light + dark). Hung under a
+        // bar item the host panel already paints it, so the last rule — the
+        // most specific one, deliberately last — hands the skin back.
+        return $scope.'{background:var(--pbm-panel-bg);border:1px solid var(--pbm-panel-border);'
+                .'border-radius:var(--pbm-panel-radius);padding:var(--pbm-panel-pad)}'
+            .'.dark '.$scope.'{background:var(--pbm-panel-bg-dark);border-color:var(--pbm-panel-border-dark)}'
+            .$scope.' .pb-mega-cols{display:flex;flex-wrap:wrap;gap:20px}'
             .$scope.' .pb-mega-col{min-width:var(--pbm-col-min);flex:1 1 var(--pbm-col-min);'
                 .'display:flex;flex-direction:column;gap:4px}'
             .$fixed
             .$scope.' .pb-mega-heading{font-weight:700;color:var(--pbm-heading-color);font-size:var(--pbm-heading-size)}'
-            .$scope.' .pb-menu-item{white-space:normal}';
+            .'.dark '.$scope.' .pb-mega-heading{color:var(--pbm-heading-color-dark)}'
+            .$scope.' .pb-menu-item{white-space:normal}'
+            .'.pb-menu-panel '.$scope.'{background:transparent;border:0;padding:0}';
+    }
+
+    /**
+     * The paired CSS for transitionAttributes(): Alpine adds these classes
+     * around the x-show toggle, so the during-class carries the timing and
+     * the start/end classes carry the two ends of the move.
+     */
+    private function animationRules(string $scope, array $settings): string
+    {
+        $preset = $this->animation($settings);
+        $spec = self::ANIMATIONS[$preset];
+
+        if ($spec === null) {
+            return '';
+        }
+
+        $rtl = $preset === 'slide' ? '[dir="rtl"] '.$scope.'{--pbm-anim-x:24px}' : '';
+
+        return $rtl
+            .$scope.' .pb-anim{transition-property:opacity,transform;'
+                .'transition-duration:'.$spec['duration'].';transition-timing-function:'.$spec['easing'].'}'
+            .$scope.' .pb-anim-'.$preset.'-start{'.$spec['from'].'}'
+            .$scope.' .pb-anim-end{opacity:1;transform:none}';
     }
 
     private static function px(mixed $value): string
