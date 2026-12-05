@@ -18,10 +18,13 @@
      @pb-open-add.window="panelTab='add'; panelOpen=true"
      @pb-preview-dark.window="previewDark = $event.detail.dark">
 
-    <div class="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-sm sm:hidden" x-show="panelOpen" x-cloak @click="panelOpen=false" aria-hidden="true"></div>
+    {{-- The preview's own site header is `sticky z-50`, so the overlay and the
+         drawer must sit ABOVE z-50 or that header paints over the open panel
+         (a white bar floating across the drawer on a phone). --}}
+    <div class="fixed inset-0 z-[55] bg-slate-950/50 backdrop-blur-sm sm:hidden" x-show="panelOpen" x-cloak @click="panelOpen=false" aria-hidden="true"></div>
 
     {{-- Right sidebar --}}
-    <aside class="fixed inset-y-0 right-0 z-50 flex h-full w-[min(94vw,400px)] shrink-0 grow-0 flex-col border-e border-slate-200 bg-white shadow-2xl transition-transform duration-200 dark:border-slate-800 dark:bg-slate-900 sm:static sm:z-auto sm:h-full sm:w-[400px] sm:min-w-[400px] sm:max-w-[400px] sm:translate-x-0 sm:shadow-none"
+    <aside class="fixed inset-y-0 right-0 z-[60] flex h-full w-[min(94vw,400px)] shrink-0 grow-0 flex-col border-e border-slate-200 bg-white shadow-2xl transition-transform duration-200 dark:border-slate-800 dark:bg-slate-900 sm:static sm:z-auto sm:h-full sm:w-[400px] sm:min-w-[400px] sm:max-w-[400px] sm:translate-x-0 sm:shadow-none"
            :class="panelOpen ? 'translate-x-0' : 'translate-x-full'" x-cloak>
 
         <div class="flex items-center gap-1 border-b border-slate-200 p-2 dark:border-slate-800">
@@ -89,30 +92,35 @@
          a COLUMN, so this flex item would otherwise grow to its content and the
          scroller underneath would have scrollHeight === clientHeight. --}}
     <div class="flex min-h-0 min-w-0 flex-1 flex-col">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
-            <div class="flex flex-wrap items-center gap-2">
-                <button type="button" @click="panelOpen = true" class="grid size-9 place-items-center rounded-lg border border-brand-500 bg-brand-500 text-xs text-white sm:hidden" aria-label="باز کردن پنل المانها" title="المانها">
+        {{-- Two deliberate rows on a phone: line 1 = menu + title + view/edit,
+             line 2 = actions + device switcher. On `sm` the three clusters go
+             back to `justify-between` exactly as before (all `order`/`w-full`
+             reset with `sm:`). The title wrapper needs `min-w-0 flex-1` or it
+             collapses to ~110px and wraps the page name over two lines. --}}
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-900 sm:gap-3 sm:px-4 sm:py-3">
+            <div class="order-1 flex w-full min-w-0 items-center gap-2 sm:order-none sm:w-auto">
+                <button type="button" @click="panelOpen = true" class="grid size-9 shrink-0 place-items-center rounded-lg border border-brand-500 bg-brand-500 text-xs text-white sm:hidden" aria-label="باز کردن پنل المانها" title="المانها">
                     <i class="far fa-bars"></i>
                 </button>
-                <button type="button" wire:click="back" class="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:border-brand-400 dark:border-slate-700 dark:text-slate-300">
+                <button type="button" wire:click="back" class="inline-flex shrink-0 items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:border-brand-400 dark:border-slate-700 dark:text-slate-300">
                     <i class="far fa-arrow-right"></i><span class="hidden sm:inline">بازگشت</span>
                 </button>
-                <div class="flex min-w-0 flex-col leading-tight">
+                <div class="flex min-w-0 flex-1 flex-col leading-tight sm:flex-none">
                     <span class="text-[10px] text-slate-400">صفحه</span>
-                    <span class="max-w-[220px] truncate text-sm font-extrabold text-slate-700 dark:text-slate-100" title="{{ $pageTitle }}">{{ $pageTitle }}</span>
+                    <span class="truncate text-sm font-extrabold text-slate-700 dark:text-slate-100 sm:max-w-[220px]" title="{{ $pageTitle }}">{{ $pageTitle }}</span>
                 </div>
                 @include('page-builder::components.view-page-button', [
                     'url' => $publicUrl,
                     'slug' => $pageSlug,
                 ])
                 @if ($editUrl)
-                    <a href="{{ $editUrl }}" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-bold text-slate-500 hover:border-brand-400 dark:border-slate-700 dark:text-slate-300">
+                    <a href="{{ $editUrl }}" class="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-bold text-slate-500 hover:border-brand-400 dark:border-slate-700 dark:text-slate-300">
                         <i class="far fa-edit"></i><span class="hidden sm:inline">عنوان و نامک</span>
                     </a>
                 @endif
             </div>
 
-            <div class="flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-900">
+            <div class="order-3 flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-900 sm:order-none">
                 @foreach (['wide' => ['عریض', 'far fa-expand'], 'desktop' => ['دسکتاپ', 'far fa-desktop'], 'tablet' => ['تبلت', 'far fa-tablet'], 'mobile' => ['موبایل', 'far fa-mobile-alt']] as $key => $deviceOption)
                     <button type="button" wire:click="setDevice('{{ $key }}')"
                             title="پیشنمایش {{ $deviceOption[0] }}"
@@ -122,7 +130,7 @@
                 @endforeach
             </div>
 
-            <div class="flex items-center gap-1">
+            <div class="order-2 flex items-center gap-1 sm:order-none">
                 <button type="button" @click="previewDark = !previewDark; $wire.call('setStyleMode', previewDark ? 'dark' : 'light')" :class="previewDark ? 'bg-slate-950 text-white' : 'text-slate-500 hover:bg-white dark:hover:bg-slate-800'"
                         :title="previewDark ? 'برگشت به پیش‌نمایش روشن' : 'پیش‌نمایش و ویرایش حالت تاریک — پنل روشن می‌ماند'"
                         class="flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold transition-colors dark:border-slate-700">
@@ -133,7 +141,7 @@
                 <button type="button" wire:click="undo" class="grid size-9 place-items-center rounded-lg border border-slate-200 text-xs font-bold text-slate-600 dark:border-slate-700 dark:text-slate-300" title="واگرد"><i class="far fa-undo"></i></button>
                 <button type="button" wire:click="redo" class="grid size-9 place-items-center rounded-lg border border-slate-200 text-xs font-bold text-slate-600 dark:border-slate-700 dark:text-slate-300" title="بازگرد"><i class="far fa-redo"></i></button>
                 @if ($savedAt)
-                    <span class="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
+                    <span class="hidden items-center gap-1 rounded-lg bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300 sm:inline-flex">
                         <i class="far fa-check-circle"></i>ذخیره شد — {{ $savedAt }}
                     </span>
                 @endif

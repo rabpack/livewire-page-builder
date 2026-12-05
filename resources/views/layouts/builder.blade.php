@@ -83,6 +83,12 @@
         [data-page-builder-preview] [contenteditable="true"]:focus { outline: 2px solid #18b7a5; background: rgba(24,183,165,.08); }
         .pb-layer-drop-active { height: 20px !important; border-color: #18b7a5 !important; background: rgba(24,183,165,.18) !important; }
         .pb-block-badge { position: absolute; inset-block-start: -10px; inset-inline-start: 8px; z-index: 30; display: none; align-items: center; gap: .3rem; border-radius: 4px; background: #18b7a5; padding: 2px 6px; color: #fff; font-size: 9px; font-weight: 800; pointer-events: none; }
+        /* Layer-row actions stay hidden until the row is hovered/selected … */
+        .pb-layer-action { opacity: 0; transition: opacity .15s ease; }
+        .pb-layer-row:hover .pb-layer-action, .pb-layer-row.pb-layer-active .pb-layer-action { opacity: 1; }
+        /* … but a touch device never hovers: reveal them there, otherwise the
+           rename / move / copy / delete controls are permanently invisible. */
+        @media (hover: none), (pointer: coarse) { .pb-layer-action { opacity: 1; } }
         .pb-block-tools { position: absolute; inset-block-start: -13px; inset-inline-end: 8px; z-index: 31; display: none; gap: 2px; border: 1px solid #e2e8f0; border-radius: 6px; background: #fff; padding: 2px; box-shadow: 0 4px 12px rgba(15,23,42,.12); }
         .pb-block:hover > .pb-block-badge, .pb-block-selected > .pb-block-badge,
         .pb-block:hover > .pb-block-tools, .pb-block-selected > .pb-block-tools { display: flex; }
