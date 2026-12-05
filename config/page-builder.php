@@ -37,8 +37,9 @@ return [
 
     'file_model' => \Modules\File\App\Models\File::class,
 
-    // Package-native uploads (video player, poster images): files the builder
-    // user picks from their own machine, stored without any site integration.
+    // Package-native uploads (video/audio players, poster images): files the
+    // builder user picks from their own machine, stored without any site
+    // integration.
     'uploads' => [
         'disk' => env('PAGE_BUILDER_UPLOAD_DISK', 'public'),
         'video' => [
@@ -58,6 +59,12 @@ return [
             'extensions' => ['vtt'],
             'mimes' => ['vtt'],
             'max_kb' => 1024,
+        ],
+        'audio' => [
+            'directory' => 'page-builder/audio',
+            'extensions' => ['mp3', 'm4a', 'aac', 'ogg', 'oga', 'opus', 'wav', 'flac', 'webm'],
+            'mimes' => ['mp3', 'm4a', 'aac', 'ogg', 'oga', 'opus', 'wav', 'flac', 'webm', 'mp4'],
+            'max_kb' => 204800,
         ],
     ],
     'file_manager' => [

@@ -58,6 +58,8 @@
                     <i class="far fa-closed-captioning"></i>
                     <span>فایل زیرنویس انتخاب شد</span>
                 </div>
+            @elseif ($kind === \Elearnac\PageBuilder\Services\AssetStorage::KIND_AUDIO)
+                <audio src="{{ $url }}" controls preload="metadata" class="w-full bg-slate-950/5"></audio>
             @else
                 <video src="{{ $url }}" controls preload="metadata" playsinline
                        class="max-h-40 w-full bg-black"></video>
@@ -77,6 +79,7 @@
         <span>{{ $current !== '' ? 'تغییر فایل' : match ($kind) {
             \Elearnac\PageBuilder\Services\AssetStorage::KIND_IMAGE => 'انتخاب تصویر',
             \Elearnac\PageBuilder\Services\AssetStorage::KIND_SUBTITLE => 'انتخاب فایل زیرنویس از کامپیوتر',
+            \Elearnac\PageBuilder\Services\AssetStorage::KIND_AUDIO => 'انتخاب فایل صوتی از کامپیوتر',
             default => 'انتخاب ویدیو از کامپیوتر',
         } }}</span>
         <input type="file" wire:model="upload" accept="{{ $accept }}" class="sr-only">

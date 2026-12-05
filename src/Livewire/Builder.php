@@ -856,6 +856,35 @@ class Builder extends Component
         $this->dispatch('pb-selected', path: $path);
     }
 
+    /**
+     * Persist the box a free-canvas child was resized to in the preview.
+     *
+     * The grips report the same unit the element already uses, so 0 keeps an
+     * axis on "auto" and any other number becomes that axis' exact size.
+     */
+    public function resizeCanvasChild(string $path, float $width, float $height): void
+    {
+        if (! $this->isCanvasChild($path)) {
+            return;
+        }
+
+        $box = FreeCanvas::fromResize($width, $height);
+        $current = FreeCanvas::position((array) $this->tree()->value($this->document, $path.'.settings', []));
+
+        if ($current['width'] === $box['width'] && $current['height'] === $box['height']) {
+            return;
+        }
+
+        $this->pushHistory();
+        $this->tree()->setValue($this->document, $path.'.settings.canvas_w', $box['width']);
+        $this->tree()->setValue($this->document, $path.'.settings.canvas_h', $box['height']);
+        $this->selected = $path;
+        $this->activeParent = (string) ($this->tree()->parent($path) ?? '');
+        $this->syncSelection();
+        $this->persistPage();
+        $this->dispatch('pb-selected', path: $path);
+    }
+
     public function resetCanvasPosition(): void
     {
         if (! $this->isCanvasChild($this->selected)) {

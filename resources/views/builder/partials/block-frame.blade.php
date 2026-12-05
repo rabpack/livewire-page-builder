@@ -38,6 +38,8 @@
          data-pb-canvas-unit="{{ $canvasPosition['unit'] }}"
          data-pb-canvas-x="{{ $canvasPosition['x'] }}"
          data-pb-canvas-y="{{ $canvasPosition['y'] }}"
+         data-pb-canvas-w="{{ $canvasPosition['width'] }}"
+         data-pb-canvas-h="{{ $canvasPosition['height'] }}"
          draggable="false"
      @else
          draggable="true"
@@ -54,6 +56,13 @@
     @if (is_array($canvasPosition))
         <div class="pb-free-handle" title="برای جابه‌جایی بکشید">
             <i class="far fa-up-down-left-right"></i><span>جابه‌جایی</span>
+        </div>
+        {{-- Resize grips: the same pointer gesture as the move handle, but it
+             changes the child's own box instead of its point. --}}
+        <div class="pb-free-resize">
+            <span class="pb-free-resize-x" data-pb-resize="w" title="کشیدن برای تغییر عرض"></span>
+            <span class="pb-free-resize-y" data-pb-resize="h" title="کشیدن برای تغییر ارتفاع"></span>
+            <span class="pb-free-resize-corner" data-pb-resize="both" title="کشیدن برای تغییر عرض و ارتفاع"></span>
         </div>
     @endif
     <div class="pb-block-badge">

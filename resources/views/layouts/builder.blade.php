@@ -59,6 +59,22 @@
         [data-page-builder-preview] .pb-free-item:hover > .pb-free-handle,
         [data-page-builder-preview] .pb-free-item.pb-block-selected > .pb-free-handle { opacity: 1; pointer-events: auto; }
         [data-page-builder-preview] .pb-free-item.pb-free-moving > .pb-free-handle { opacity: 0; pointer-events: none; }
+        /* Resize grips sit on the child's own edges: dragging one changes the
+           box (width / height) instead of the point. Logical corners, so RTL
+           mirrors them exactly like the move handle does. */
+        [data-page-builder-preview] .pb-free-resize { position: absolute; inset: 0; z-index: 34; pointer-events: none; }
+        [data-page-builder-preview] .pb-free-resize > span { position: absolute; pointer-events: none; touch-action: none; opacity: 0; transition: opacity .12s ease, background-color .12s ease; }
+        [data-page-builder-preview] .pb-free-resize-x { inset-block: 0; inset-inline-end: -5px; width: 10px; cursor: ew-resize; }
+        [data-page-builder-preview] .pb-free-resize-y { inset-inline: 0; inset-block-end: -5px; height: 10px; cursor: ns-resize; }
+        [data-page-builder-preview] .pb-free-resize-corner { inset-inline-end: -6px; inset-block-end: -6px; width: 16px; height: 16px; border-radius: 4px; background: #0d9488; cursor: nwse-resize; }
+        [data-page-builder-preview] .pb-free-item:hover .pb-free-resize > span,
+        [data-page-builder-preview] .pb-free-item.pb-block-selected .pb-free-resize > span { opacity: 1; pointer-events: auto; }
+        [data-page-builder-preview] .pb-free-item.pb-free-resizing .pb-free-resize > span { opacity: 1; pointer-events: auto; }
+        [data-page-builder-preview] .pb-free-item.pb-free-resizing { z-index: 9999 !important; outline: 2px dashed #0d9488; outline-offset: 2px; }
+        /* Touch has no precise edge to grab: the grips would only swallow the
+           scroll gesture, and the panel already offers the exact numbers. */
+        @media (hover: none), (pointer: coarse) { [data-page-builder-preview] .pb-free-resize { display: none !important; } }
+        [data-page-builder-preview] .pb-free-item.pb-free-resizing::after { content: attr(data-pb-drag-label); position: absolute; inset-block-start: -26px; inset-inline-start: 0; z-index: 9999; padding: 2px 6px; border-radius: 4px; background: #0f172a; color: #fff; font-size: 10px; font-weight: 700; white-space: nowrap; direction: ltr; }
         [data-page-builder-preview] .pb-free-item > .pb-block-tools { inset-block-start: -30px; }
         [data-page-builder-preview] .pb-free-item:not(.pb-block-selected) > .pb-block-tools { display: none; }
         [data-page-builder-preview] .pb-free-item > .pb-block-badge { display: none !important; }
@@ -222,7 +238,7 @@
             // Structural UI, form controls and swipeable media keep their own
             // gesture. Everything else — headings, text, images, buttons, links —
             // drags its element as soon as the pointer moves.
-            const KEEP_GESTURE = 'input, textarea, select, .pb-block-tools, .pb-block-badge, .pb-dropzone, .pb-free-canvas-drop, [data-pb-no-drag], iframe, .swiper';
+            const KEEP_GESTURE = 'input, textarea, select, .pb-block-tools, .pb-block-badge, .pb-dropzone, .pb-free-canvas-drop, .pb-free-resize, [data-pb-resize], [data-pb-no-drag], iframe, .swiper';
             let dragging = false;
             let suppressClick = false;
 
@@ -243,7 +259,7 @@
             }, true);
 
             document.addEventListener('pointerdown', (event) => {
-                if (event.button !== 0 || dragging) return;
+                if (event.button !== 0 || dragging || window.__pageBuilderFreeGesture) return;
                 const frame = event.target.closest?.('.pb-free-item[data-pb-path]');
                 if (! frame || ! frame.closest('[data-page-builder-preview]')) return;
                 // A press on a nested block keeps that block's own behaviour
@@ -326,6 +342,110 @@
                     window.setTimeout(() => { suppressClick = false; }, 0);
                     window.dispatchEvent(new CustomEvent('pb-free-move', {
                         detail: { path: frame.dataset.pbPath, x: point.x, y: point.y, unit },
+                    }));
+                };
+
+                window.addEventListener('pointermove', onMove);
+                window.addEventListener('pointerup', onFinish);
+                window.addEventListener('pointercancel', onFinish);
+            });
+        })();
+    </script>
+    <script data-page-builder-free-resize>
+        (() => {
+            if (window.__pageBuilderFreeResize) return;
+            window.__pageBuilderFreeResize = true;
+
+            const MAX = 5000;
+            const MIN = 1;
+            const THRESHOLD = 3;
+            const clamp = (value) => Math.max(MIN, Math.min(MAX, value));
+            const round = (value) => Math.round(value * 100) / 100;
+
+            // The three grips live on the child's own edges. Pressing one starts
+            // a resize; the move gesture above ignores them (KEEP_GESTURE).
+            document.addEventListener('pointerdown', (event) => {
+                if (event.button !== 0 || window.__pageBuilderFreeGesture) return;
+
+                const grip = event.target.closest?.('[data-pb-resize]');
+                if (!grip) return;
+
+                const frame = grip.closest?.('.pb-free-item[data-pb-path]');
+                if (!frame || !frame.closest('[data-page-builder-preview]')) return;
+
+                const board = frame.closest('.pb-free-canvas');
+                if (!board) return;
+
+                event.preventDefault();
+                event.stopPropagation();
+
+                const mode = grip.getAttribute('data-pb-resize'); // w | h | both
+                const rtl = getComputedStyle(board).direction === 'rtl';
+                const unit = frame.dataset.pbCanvasUnit === 'px' ? 'px' : '%';
+                const boardRect = board.getBoundingClientRect();
+                const frameRect = frame.getBoundingClientRect();
+                const pointerX = event.clientX;
+                const pointerY = event.clientY;
+
+                // A child still on "auto" starts from the box it has right now,
+                // expressed in the unit the element already uses.
+                const auto = (px, boardPx) => (unit === '%' ? (boardPx ? px / boardPx * 100 : 0) : px);
+                const storedW = parseFloat(frame.dataset.pbCanvasW || '0') || 0;
+                const storedH = parseFloat(frame.dataset.pbCanvasH || '0') || 0;
+                const startW = storedW > 0 ? storedW : round(auto(frameRect.width, boardRect.width));
+                const startH = storedH > 0 ? storedH : round(auto(frameRect.height, boardRect.height));
+                const box = { width: startW, height: startH };
+                let engaged = false;
+
+                window.__pageBuilderFreeGesture = true;
+                document.body.classList.add('pb-free-dragging-active');
+                frame.classList.add('pb-free-resizing');
+
+                const label = (number) => number + (unit === '%' ? '٪' : 'px');
+                const paint = () => {
+                    frame.style.width = box.width + unit;
+                    frame.style.height = box.height + unit;
+                    frame.dataset.pbCanvasW = box.width;
+                    frame.dataset.pbCanvasH = box.height;
+                    frame.dataset.pbDragLabel = 'W ' + label(box.width) + ' · H ' + label(box.height);
+                };
+
+                const onMove = (moveEvent) => {
+                    const dx = moveEvent.clientX - pointerX;
+                    const dy = moveEvent.clientY - pointerY;
+                    if (! engaged) {
+                        if (Math.abs(dx) < THRESHOLD && Math.abs(dy) < THRESHOLD) return;
+                        engaged = true;
+                        window.getSelection()?.removeAllRanges();
+                    }
+                    moveEvent.preventDefault();
+
+                    // The inline axis flips in RTL: dragging the end-grip left
+                    // must widen the box there exactly as it does in LTR.
+                    const inline = rtl ? -dx : dx;
+                    if (mode !== 'h') {
+                        box.width = round(clamp(unit === '%' ? startW + inline / (boardRect.width || 1) * 100 : startW + inline));
+                    }
+                    if (mode !== 'w') {
+                        box.height = round(clamp(unit === '%' ? startH + dy / (boardRect.height || 1) * 100 : startH + dy));
+                    }
+                    paint();
+                };
+
+                const onFinish = () => {
+                    window.removeEventListener('pointermove', onMove);
+                    window.removeEventListener('pointerup', onFinish);
+                    window.removeEventListener('pointercancel', onFinish);
+                    window.__pageBuilderFreeGesture = false;
+                    document.body.classList.remove('pb-free-dragging-active');
+                    frame.classList.remove('pb-free-resizing');
+
+                    if (! engaged) return;
+
+                    window.getSelection()?.removeAllRanges();
+                    frame.removeAttribute('data-pb-drag-label');
+                    window.dispatchEvent(new CustomEvent('pb-free-resize', {
+                        detail: { path: frame.dataset.pbPath, width: box.width, height: box.height },
                     }));
                 };
 

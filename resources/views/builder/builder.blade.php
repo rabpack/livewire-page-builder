@@ -8,6 +8,7 @@
      x-data="{ panelTab: 'add', settingsTab: 'content', toolSearch: '', panelOpen: false, previewDark: false }"
      @pb-drop.window="$wire.call('dropBlock', $event.detail.type, $event.detail.index, $event.detail.parent, $event.detail.position); panelTab='settings'; panelOpen=false"
      @pb-free-move.window="$wire.call('moveCanvasChild', $event.detail.path, $event.detail.x, $event.detail.y, $event.detail.unit)"
+     @pb-free-resize.window="$wire.call('resizeCanvasChild', $event.detail.path, $event.detail.width, $event.detail.height)"
      @pb-select.window="$wire.call('selectBlock', $event.detail.path); panelTab='settings'; settingsTab='content'; panelOpen=window.innerWidth < 640"
      @pb-move.window="$wire.call('moveBlock', $event.detail.path, $event.detail.direction)"
      @pb-duplicate.window="$wire.call('duplicateBlock', $event.detail.path)"
@@ -84,7 +85,10 @@
     </aside>
 
     {{-- Preview --}}
-    <div class="flex min-w-0 flex-1 flex-col">
+    {{-- `min-h-0` is what makes the phone layout scroll: below `sm` the shell is
+         a COLUMN, so this flex item would otherwise grow to its content and the
+         scroller underneath would have scrollHeight === clientHeight. --}}
+    <div class="flex min-h-0 min-w-0 flex-1 flex-col">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
             <div class="flex flex-wrap items-center gap-2">
                 <button type="button" @click="panelOpen = true" class="grid size-9 place-items-center rounded-lg border border-brand-500 bg-brand-500 text-xs text-white sm:hidden" aria-label="باز کردن پنل المانها" title="المانها">

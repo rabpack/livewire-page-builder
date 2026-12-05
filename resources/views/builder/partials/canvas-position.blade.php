@@ -11,7 +11,7 @@
         <p class="text-[11px] font-extrabold text-brand-700 dark:text-brand-200">موقعیت در بوم آزاد</p>
     </div>
     <p class="mb-2 text-[10px] leading-5 text-slate-500 dark:text-slate-400">
-        المان را در پیش‌نمایش بگیرید و هر جا رها کنید؛ یا با اعداد زیر دقیق تنظیمش کنید. مقدار منفی یا بیشتر از ۱۰۰٪ المان را بیرون از بوم (بالا، پایین و دو طرف) قرار می‌دهد.
+        المان را در پیش‌نمایش بگیرید و هر جا رها کنید؛ یا با اعداد زیر دقیق تنظیمش کنید. برای تغییر عرض و ارتفاع، لبه یا گوشه‌ی المان را با موس بکشید. مقدار منفی یا بیشتر از ۱۰۰٪ المان را بیرون از بوم (بالا، پایین و دو طرف) قرار می‌دهد.
     </p>
 
     <label class="{{ $labelClass }}">واحد موقعیت</label>
@@ -37,6 +37,11 @@
                    wire:model.live="{{ $base }}canvas_w" data-pb-canvas-field="canvas_w" class="{{ $fieldClass }}">
         </div>
         <div>
+            <label class="{{ $labelClass }}">ارتفاع (۰ = خودکار)</label>
+            <input type="number" step="any" min="0" max="5000" value="{{ $position['height'] }}"
+                   wire:model.live="{{ $base }}canvas_h" data-pb-canvas-field="canvas_h" class="{{ $fieldClass }}">
+        </div>
+        <div class="col-span-2">
             <label class="{{ $labelClass }}">ترتیب لایه</label>
             <input type="number" step="1" min="-50" max="99" value="{{ $position['z'] }}"
                    wire:model.live="{{ $base }}canvas_z" data-pb-canvas-field="canvas_z" class="{{ $fieldClass }}">

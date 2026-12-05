@@ -9,7 +9,8 @@ use Illuminate\Support\Str;
 use League\Flysystem\FilesystemOperationFailed;
 
 /**
- * Storage for package-native uploads (the video player and its poster).
+ * Storage for package-native uploads (the video and audio players, posters,
+ * subtitles).
  *
  * Every path that reaches the page is validated against the configured
  * upload directory, so a crafted value can never point at another file on
@@ -23,6 +24,11 @@ final class AssetStorage
     public const KIND_IMAGE = 'image';
 
     public const KIND_SUBTITLE = 'subtitle';
+
+    public const KIND_AUDIO = 'audio';
+
+    /** Every kind a stored path may belong to. */
+    private const KINDS = [self::KIND_VIDEO, self::KIND_IMAGE, self::KIND_SUBTITLE, self::KIND_AUDIO];
 
     public function rules(string $kind): array
     {
@@ -110,18 +116,28 @@ final class AssetStorage
             return $value;
         }
 
-        if (! $this->isStored($value, self::KIND_VIDEO) && ! $this->isStored($value, self::KIND_IMAGE) && ! $this->isStored($value, self::KIND_SUBTITLE)) {
-            return null;
+        foreach (self::KINDS as $kind) {
+            if ($this->isStored($value, $kind)) {
+                return $this->publicUrl($value);
+            }
         }
 
+        return null;
+    }
+
+    /**
+     * Root-relative URL of a stored path: the same build must work on any
+     * host the package is served from, without baking a domain into the
+     * document.
+     */
+    private function publicUrl(string $value): ?string
+    {
         try {
             $url = Storage::disk($this->disk())->url($value);
         } catch (\Throwable) {
             return null;
         }
 
-        // Root-relative: the same build must work on any host the package is
-        // served from, without baking a domain into the document.
         $parts = parse_url($url);
 
         if (! is_array($parts) || ! isset($parts['path'])) {
@@ -170,7 +186,7 @@ final class AssetStorage
      */
     private function config(string $kind): array
     {
-        if (! in_array($kind, [self::KIND_VIDEO, self::KIND_IMAGE, self::KIND_SUBTITLE], true)) {
+        if (! in_array($kind, self::KINDS, true)) {
             $kind = self::KIND_VIDEO;
         }
 
@@ -192,6 +208,12 @@ final class AssetStorage
                 'extensions' => ['vtt'],
                 'mimes' => ['vtt'],
                 'max_kb' => 1024,
+            ],
+            self::KIND_AUDIO => [
+                'directory' => 'page-builder/audio',
+                'extensions' => ['mp3', 'm4a', 'aac', 'ogg', 'oga', 'opus', 'wav', 'flac', 'webm'],
+                'mimes' => ['mp3', 'm4a', 'aac', 'ogg', 'oga', 'opus', 'wav', 'flac', 'webm', 'mp4'],
+                'max_kb' => 204800,
             ],
         ];
 

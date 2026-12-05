@@ -170,6 +170,94 @@ $videoPlayerFields = Fields::merge(
     ['styles' => Fields::styles()]
 );
 
+$audioPlayerFields = Fields::merge(
+    [
+        // One row per episode: the playlist of a podcast. A row without a
+        // playable source is skipped on render instead of breaking the player.
+        'episodes' => array_merge(
+            Fields::repeater('قسمت‌ها (پلی‌لیست پادکست)', [
+                'title' => ['type' => 'text', 'label' => 'عنوان قسمت', 'default' => ''],
+                'summary' => ['type' => 'text', 'label' => 'توضیح کوتاه (اختیاری)', 'default' => ''],
+                'audio' => [
+                    'type' => 'upload',
+                    'kind' => \Elearnac\PageBuilder\Services\AssetStorage::KIND_AUDIO,
+                    'label' => 'فایل صوتی',
+                    'default' => '',
+                ],
+                'audio_url' => ['type' => 'text', 'label' => 'یا آدرس مستقیم (URL)', 'default' => ''],
+                'duration' => ['type' => 'text', 'label' => 'مدت نمایشی (مثلاً 12:30) (اختیاری)', 'default' => ''],
+            ], [], 'content'),
+            [
+                'base_only' => true,
+                'add_label' => 'قسمت',
+                'item_label' => 'قسمت',
+            ]
+        ),
+        'cover' => array_merge(
+            [
+                'type' => 'upload',
+                'kind' => \Elearnac\PageBuilder\Services\AssetStorage::KIND_IMAGE,
+                'label' => 'تصویر کاور آلبوم',
+                'default' => '',
+                'section' => 'content',
+            ],
+            ['base_only' => true]
+        ),
+        'title' => Fields::text('عنوان پادکست', '', 'content'),
+        'subtitle' => Fields::text('زیرعنوان (اختیاری)', '', 'content'),
+        'show_controls' => array_merge(Fields::switch('کنترلرهای پخش سفارشی', true, 'content'), ['base_only' => true]),
+        'skip_buttons' => array_merge(
+            Fields::switch('دکمه‌های پرش زمانی', true, 'content'),
+            ['base_only' => true, 'visible_when' => ['key' => 'show_controls', 'value' => true, 'default' => true]]
+        ),
+        'skip_seconds' => array_merge(
+            Fields::select('میزان پرش (ثانیه)', ['5' => '۵ ثانیه', '10' => '۱۰ ثانیه', '15' => '۱۵ ثانیه', '30' => '۳۰ ثانیه'], '10', 'content'),
+            ['base_only' => true, 'visible_when' => ['key' => 'show_controls', 'value' => true, 'default' => true]]
+        ),
+        'speed' => array_merge(
+            Fields::switch('سرعت پخش (۰٫۵ تا ۲)', true, 'content'),
+            ['base_only' => true, 'visible_when' => ['key' => 'show_controls', 'value' => true, 'default' => true]]
+        ),
+        'download' => array_merge(
+            Fields::switch('دکمه دانلود فایل', true, 'content'),
+            ['base_only' => true, 'visible_when' => ['key' => 'show_controls', 'value' => true, 'default' => true]]
+        ),
+        'download_icon' => array_merge(
+            Fields::icon('آیکون دانلود (کلاس فونت آوسم)', 'fas fa-download', 'content'),
+            ['visible_when' => ['key' => 'download', 'value' => true, 'default' => true]]
+        ),
+        'waveform' => array_merge(Fields::switch('موج صوتی زنده', true, 'content'), ['base_only' => true]),
+        'remember_position' => array_merge(
+            Fields::switch('حافظه موقعیت پخش (ادامه از همان‌جا)', true, 'content'),
+            ['base_only' => true]
+        ),
+        'show_playlist' => array_merge(Fields::switch('نمایش فهرست قسمت‌ها', true, 'content'), ['base_only' => true]),
+        'autoplay_next' => array_merge(
+            Fields::switch('پخش خودکار قسمت بعد', true, 'content'),
+            ['base_only' => true]
+        ),
+        'repeat' => array_merge(
+            Fields::select('تکرار پخش', [
+                'off' => 'خاموش', 'one' => 'تکرار این قسمت', 'all' => 'تکرار کل فهرست',
+            ], 'off', 'content'),
+            ['base_only' => true]
+        ),
+        'autoplay' => array_merge(Fields::switch('پخش خودکار نخستین قسمت', false, 'content'), ['base_only' => true]),
+        'preload' => array_merge(
+            Fields::select('پیش‌بارگذاری', ['metadata' => 'اطلاعات فایل (پیشنهادی)', 'auto' => 'همه چیز', 'none' => 'هیچ'], 'metadata', 'content'),
+            ['base_only' => true]
+        ),
+        // Two colour pairs: the light theme and the dark theme each get their
+        // own accent, so the player never carries a light-theme colour onto a
+        // dark canvas (or the other way round).
+        'accent' => Fields::color('رنگ کنترلها (حالت روشن)', '#18b7a5', 'style'),
+        'accent2' => Fields::color('رنگ دوم کنترلها — پایان گرادیان (حالت روشن)', '#0f3d6e', 'style'),
+        'accent_dark' => Fields::color('رنگ کنترلها (حالت تاریک)', '#2dd4bf', 'style'),
+        'accent2_dark' => Fields::color('رنگ دوم کنترلها — پایان گرادیان (حالت تاریک)', '#38bdf8', 'style'),
+    ],
+    ['styles' => Fields::styles()]
+);
+
 $iconFields = Fields::merge(
     [
         'icon_source' => Fields::iconSource(),
@@ -225,9 +313,13 @@ return [
         'variant' => 'image',
         'description' => 'تصویر از مدارک سایت، با متن جایگزین و لینک اختیاری.',
     ]),
-    'video-player' => ComponentBlueprint::make('ویدیو پلیر', 'رسانه', 'far fa-circle-play', 'video-player', $videoPlayerFields, [
+    'video-player' => ComponentBlueprint::make('ویدیو پلیر', 'رسانه', 'far fa-play-circle', 'video-player', $videoPlayerFields, [
         'variant' => 'video-player',
         'description' => 'ویدیو را آپلود کنید و با پلیر کامل همین پکیج (پخش، نوار پیشرفت، صدا، سرعت، تمام صفحه) نمایش دهید.',
+    ]),
+    'audio-player' => ComponentBlueprint::make('پخش کننده صوتی', 'رسانه', 'far fa-headphones', 'audio-player', $audioPlayerFields, [
+        'variant' => 'audio-player',
+        'description' => 'پلیر صوتی برای پادکست و موسیقی: چند قسمت با کاور، موج صوتی، سرعت، دانلود، حافظه موقعیت و کنترل کامل شنونده.',
     ]),
     'icon' => ComponentBlueprint::make('آیکون', 'رسانه', 'far fa-star', 'icon', $iconFields, [
         'variant' => 'icon',

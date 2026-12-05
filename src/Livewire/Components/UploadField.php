@@ -116,6 +116,7 @@ class UploadField extends Component
             'accept' => match ($this->kind) {
                 AssetStorage::KIND_IMAGE => 'image/*',
                 AssetStorage::KIND_SUBTITLE => '.vtt,text/vtt',
+                AssetStorage::KIND_AUDIO => 'audio/*',
                 default => 'video/*',
             },
         ]);
