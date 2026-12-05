@@ -307,6 +307,7 @@ class Builder extends Component
     public function updated(string $name, mixed $value = null): void
     {
         $this->coerceNumericAppearance($name, $value);
+        $this->normalizeDocumentSetting($name);
         $this->savedAt = null;
         $this->syncChangedGrid($name);
 
@@ -1544,6 +1545,48 @@ class Builder extends Component
 
         $typedValue = str_contains($value, '.') ? (float) $value : (int) $value;
         data_set($this->document, $matches[1].'.settings.appearance.'.$matches[2], $typedValue);
+    }
+
+    /**
+     * Keeps a size setting numeric and a colour setting a colour. A value of
+     * the wrong shape only ever arrives from a mis-routed binding, and storing
+     * it would silently collapse the element on the output page (a colour read
+     * as a size is 0px), so the field is put back on its own default.
+     */
+    private function normalizeDocumentSetting(string $name): void
+    {
+        if (preg_match('/^document\.(.+?)\.settings\.((?:responsive\.[^.]+\.)?)([A-Za-z0-9_]+)$/', $name, $matches) !== 1) {
+            return;
+        }
+
+        $blockPath = $matches[1];
+        $fieldPath = $blockPath.'.settings.'.$matches[2].$matches[3];
+        $field = data_get($this->registry()->get((string) data_get($this->document, $blockPath.'.type')), 'fields.'.$matches[3]);
+
+        if (! is_array($field) || ! in_array($field['type'] ?? '', ['number', 'color'], true)) {
+            return;
+        }
+
+        if ($this->valueFitsField((string) $field['type'], data_get($this->document, $fieldPath))) {
+            return;
+        }
+
+        data_set($this->document, $fieldPath, $field['default'] ?? ($field['type'] === 'number' ? 0 : '#ffffff'));
+    }
+
+    /**
+     * Deliberately permissive: a control being typed into is briefly empty or
+     * half-written ("#", "-"), and that must never be snapped back mid-edit.
+     */
+    private function valueFitsField(string $type, mixed $value): bool
+    {
+        if (! is_string($value)) {
+            return $type === 'number' ? is_numeric($value) : $value === null;
+        }
+
+        return $type === 'number'
+            ? preg_match('/^-?\d*\.?\d*$/', $value) === 1
+            : preg_match('/^(?:|#[0-9a-fA-F]{0,6})$/', $value) === 1;
     }
 
     public function applySliderCardPreset(string $preset): void    {

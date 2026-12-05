@@ -20,7 +20,11 @@
 @endphp
 @php($hint = $fieldPresentation->hint($key, (string) ($field['type'] ?? 'text')))
 @if ($fieldVisible)
-<div class="rounded-xl border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-800/60">
+{{-- The key is what stops Livewire matching a stale input to a new field:
+     the rendered field list changes (visible_when toggles, new settings,
+     another element selected) and without it morph pairs the nodes by
+     position, so a colour control can end up bound to a size setting. --}}
+<div wire:key="pb-field-{{ $selected }}-{{ $key }}" class="rounded-xl border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-800/60">
     <div class="mb-1.5 flex items-center gap-1.5">
         <span class="grid size-5 shrink-0 place-items-center rounded bg-brand-50 text-[10px] text-brand-600 dark:bg-brand-500/10 dark:text-brand-300">
             <i class="{{ $fieldPresentation->icon((string) ($field['type'] ?? 'text')) }}"></i>

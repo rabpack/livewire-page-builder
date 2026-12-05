@@ -109,30 +109,30 @@ final class MenuStyle
         $columns = max(0, min(8, (int) ($settings['columns'] ?? 0)));
 
         return implode('', [
-            '--pbm-px:'.self::px($settings['item_padding_x'] ?? 14).';',
-            '--pbm-py:'.self::px($settings['item_padding_y'] ?? 9).';',
-            '--pbm-gap:'.self::px($settings['item_gap'] ?? 4).';',
-            '--pbm-radius:'.self::px($settings['item_radius'] ?? 10).';',
-            '--pbm-font:'.self::px($settings['item_font_size'] ?? 15).';',
-            '--pbm-indent:'.self::px($settings['indent'] ?? 14).';',
+            '--pbm-px:'.self::px($settings['item_padding_x'] ?? null, 14).';',
+            '--pbm-py:'.self::px($settings['item_padding_y'] ?? null, 9).';',
+            '--pbm-gap:'.self::px($settings['item_gap'] ?? null, 4).';',
+            '--pbm-radius:'.self::px($settings['item_radius'] ?? null, 10).';',
+            '--pbm-font:'.self::px($settings['item_font_size'] ?? null, 15).';',
+            '--pbm-indent:'.self::px($settings['indent'] ?? null, 14).';',
             '--pbm-hover:'.self::color($settings['hover_color'] ?? '', '#18b7a5').';',
             '--pbm-hover-dark:'.self::color($settings['hover_color_dark'] ?? '', '#2dd4bf').';',
-            '--pbm-panel-w:'.self::px($settings['panel_width'] ?? 0).';',
-            '--pbm-panel-pad:'.self::px($settings['panel_padding'] ?? 10).';',
-            '--pbm-panel-radius:'.self::px($settings['panel_radius'] ?? 14).';',
+            '--pbm-panel-w:'.self::px($settings['panel_width'] ?? null, 0).';',
+            '--pbm-panel-pad:'.self::px($settings['panel_padding'] ?? null, 10).';',
+            '--pbm-panel-radius:'.self::px($settings['panel_radius'] ?? null, 14).';',
             '--pbm-panel-bg:'.self::color($settings['panel_bg'] ?? '', '#ffffff').';',
             '--pbm-panel-bg-dark:'.self::color($settings['panel_bg_dark'] ?? '', '#0f172a').';',
             '--pbm-panel-border:'.self::color($settings['panel_border'] ?? '', '#e2e8f0').';',
             '--pbm-panel-border-dark:'.self::color($settings['panel_border_dark'] ?? '', '#334155').';',
-            '--pbm-drawer-w:'.self::px($settings['drawer_width'] ?? 320).';',
+            '--pbm-drawer-w:'.self::px($settings['drawer_width'] ?? null, 320).';',
             '--pbm-burger-bg:'.self::color($settings['burger_bg'] ?? '', '#ffffff').';',
             '--pbm-burger-bg-dark:'.self::color($settings['burger_bg_dark'] ?? '', '#0f172a').';',
             '--pbm-burger-color:'.self::color($settings['burger_color'] ?? '', '#0f172a').';',
             '--pbm-burger-color-dark:'.self::color($settings['burger_color_dark'] ?? '', '#e2e8f0').';',
-            '--pbm-col-min:'.self::px($settings['column_min'] ?? 200).';',
+            '--pbm-col-min:'.self::px($settings['column_min'] ?? null, 200).';',
             '--pbm-heading-color:'.self::color($settings['heading_color'] ?? '', '#0f172a').';',
             '--pbm-heading-color-dark:'.self::color($settings['heading_color_dark'] ?? '', '#e2e8f0').';',
-            '--pbm-heading-size:'.self::px($settings['heading_size'] ?? 15).';',
+            '--pbm-heading-size:'.self::px($settings['heading_size'] ?? null, 15).';',
             $columns > 0 ? '--pbm-cols:'.$columns.';' : '',
         ]);
     }
@@ -328,9 +328,24 @@ final class MenuStyle
             .$scope.' .pb-anim-end{opacity:1;transform:none}';
     }
 
-    private static function px(mixed $value): string
+    /**
+     * A size setting, in px. Anything that is not a number — a colour that
+     * drifted into a size field, an empty box — falls back to the field's
+     * default instead of collapsing the element to 0px.
+     */
+    private static function px(mixed $value, int $fallback): string
     {
-        return max(0, min(1200, (int) $value)).'px';
+        if (is_int($value) || is_float($value)) {
+            return max(0, min(1200, (int) $value)).'px';
+        }
+
+        $trimmed = is_string($value) ? trim($value) : '';
+
+        if ($trimmed === '' || preg_match('/^-?\d+(\.\d+)?$/', $trimmed) !== 1) {
+            return $fallback.'px';
+        }
+
+        return max(0, min(1200, (int) $trimmed)).'px';
     }
 
     private static function color(mixed $value, string $fallback = '#ffffff'): string
