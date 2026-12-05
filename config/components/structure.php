@@ -85,6 +85,7 @@ return [
         'variant' => 'canvas',
         'children' => true,
         'free_board' => true,
+        'responsive' => 'auto',
         'description' => 'بوم آزاد: هر تعداد المان را در هر نقطه از آن رها کنید؛ هر المان موقعیت، عرض و ترتیب لایهٔ مستقل خودش را دارد و خود بوم فقط استایل‌پذیر است.',
     ]),
     'row' => ComponentBlueprint::make('ردیف گرید', 'ساختار', 'far fa-table', 'row', $rowFields, [

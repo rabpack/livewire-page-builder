@@ -8,7 +8,16 @@ final class MediaResolver
 {
     public function url(mixed $id): ?string
     {
-        if (empty($id)) {
+        // Only a scalar id is a file reference. A nested array (an older or
+        // hand-edited document) would make `find()` return a Collection and
+        // take the whole public page down with it.
+        if (! is_scalar($id)) {
+            return null;
+        }
+
+        $id = trim((string) $id);
+
+        if ($id === '') {
             return null;
         }
 
@@ -39,7 +48,11 @@ final class MediaResolver
 
     public function urls(mixed $ids): array
     {
-        $ids = is_array($ids) ? $ids : array_values(array_filter(array_map('trim', preg_split('/\R/', (string) $ids) ?: [])));
+        if (is_array($ids)) {
+            $ids = array_values(array_filter($ids, 'is_scalar'));
+        } else {
+            $ids = array_values(array_filter(array_map('trim', preg_split('/\R/', (string) $ids) ?: [])));
+        }
 
         return array_values(array_filter(array_map(fn ($id) => $this->url($id), $ids)));
     }

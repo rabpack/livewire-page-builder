@@ -116,4 +116,9 @@
     @media (prefers-reduced-motion:reduce){
         .pba *{transition:none!important;animation:none!important}
     }
+    {{-- Per-device part hiding: tablet/phone only, plus the previewed device's
+         list for the builder (rendered at desktop width, where the queries
+         never fire). Keys are validated against the fixed selector list. --}}
+    {!! $partVisibility->css($hideLists, $partSelectors, 'data-pba') !!}
+    {!! $partVisibility->previewCss($hidePreview, $partSelectors, 'data-pba') !!}
 </style>

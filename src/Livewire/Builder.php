@@ -1018,15 +1018,30 @@ class Builder extends Component
         }
 
         $this->designDevice = $device;
+        // The preview canvas follows the device being edited: media queries
+        // inside the builder evaluate against the browser window (always wide),
+        // so the only way a tablet/phone edit is visible is to render the
+        // preview at that width too. `setDevice()` already syncs the other way.
+        $this->device = $device;
         if ($device === 'desktop') {
             return;
         }
 
         if ($this->selected && $this->sliderRootForCardPath($this->selected) === null) {
             $type = (string) data_get($this->document, $this->selected.'.type');
-            $fields = (array) ($this->registry()->get($type)['fields'] ?? []);
+            // `auto` elements own their responsive behaviour, so no per-device
+            // copy is ever made for them — the values would be dead data that
+            // nothing is allowed to write or read.
+            $fields = $this->registry()->responsiveMode($type) === 'auto'
+                ? []
+                : (array) ($this->registry()->get($type)['fields'] ?? []);
             foreach ($fields as $key => $field) {
                 if (! empty($field['base_only'])) {
+                    continue;
+                }
+                // A field that does not exist on the target device (a tablet/
+                // phone-only switch, say) must not be copied there either.
+                if (is_array($field['devices'] ?? null) && ! in_array($device, $field['devices'], true)) {
                     continue;
                 }
                 $base = $this->selected.'.settings.'.$key;

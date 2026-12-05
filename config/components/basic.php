@@ -109,6 +109,20 @@ $videoPlayerFields = Fields::merge(
             Fields::switch('دکمه حالت سینمایی', true, 'content'),
             ['base_only' => true, 'visible_when' => ['key' => 'show_controls', 'value' => true, 'default' => true]]
         ),
+        // Parts dropped at tablet/phone sizes only. The desktop layout is never
+        // touched: the value lives in the per-device override and is emitted as
+        // a max-width media query on the published page.
+        'mobile_hide' => array_merge(
+            Fields::checks('پنهان‌سازی در این اندازه صفحه', [
+                'theater' => 'حالت سینمایی',
+                'pip' => 'تصویر در تصویر (PiP)',
+                'settings' => 'منوی تنظیمات (چرخ‌دنده‌ای)',
+                'skip' => 'دکمه‌های پرش ۱۰ ثانیه',
+                'subtitle' => 'دکمه زیرنویس',
+                'watermark' => 'واترمارک',
+            ], [], 'content'),
+            ['devices' => ['tablet', 'mobile'], 'visible_when' => ['key' => 'show_controls', 'value' => true, 'default' => true]]
+        ),
         'subtitle' => array_merge(
             [
                 'type' => 'upload',
@@ -232,6 +246,19 @@ $audioPlayerFields = Fields::merge(
             ['base_only' => true]
         ),
         'show_playlist' => array_merge(Fields::switch('نمایش فهرست قسمت‌ها', true, 'content'), ['base_only' => true]),
+        // Same contract as the video player: a tablet/phone-only list, emitted
+        // as a max-width media query, so the desktop card never changes.
+        'mobile_hide' => array_merge(
+            Fields::checks('پنهان‌سازی در این اندازه صفحه', [
+                'playlist' => 'فهرست قسمت‌ها',
+                'cover' => 'کاور آلبوم',
+                'waveform' => 'موج صوتی',
+                'download' => 'دکمه دانلود',
+                'speed' => 'سرعت پخش',
+                'repeat' => 'دکمه تکرار',
+            ], [], 'content'),
+            ['devices' => ['tablet', 'mobile']]
+        ),
         'autoplay_next' => array_merge(
             Fields::switch('پخش خودکار قسمت بعد', true, 'content'),
             ['base_only' => true]

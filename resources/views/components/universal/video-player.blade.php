@@ -131,6 +131,23 @@
     $subtitleDefault = (bool) $setting('subtitle_default');
 
     $speeds = [0.5, 0.75, 1, 1.25, 1.5, 2];
+
+    // ---- per-device part hiding ------------------------------------------
+    // The ticked parts live in the tablet/mobile override; the published page
+    // is rendered for desktop, so they are re-emitted as max-width queries in
+    // the style partial. The builder preview runs at desktop width, therefore
+    // the previewed device's own list travels in an attribute instead.
+    $partVisibility = app(\Elearnac\PageBuilder\Services\PartVisibility::class);
+    $partSelectors = [
+        'theater' => '[data-pbv="theater"]',
+        'pip' => '[data-pbv="pip"]',
+        'settings' => '[data-pbv="settings"]',
+        'skip' => '.pbv-skip',
+        'subtitle' => '[data-pbv="cc"]',
+        'watermark' => '.pbv-watermark',
+    ];
+    $hideLists = $partVisibility->lists($settings, array_keys($partSelectors));
+    $hidePreview = $editable ? array_values(array_intersect(array_keys($partSelectors), (array) $setting('mobile_hide', []))) : [];
 @endphp
 <div style="display: contents">
 @if ($src !== null)
@@ -142,7 +159,10 @@
          data-pb-ads="{{ json_encode($adsPayload) }}"
          data-pb-quality="{{ json_encode($qualityPayload) }}"
          data-pbv-subtitle-default="{{ $subtitleDefault ? '1' : '0' }}"
-         @if ($watermark !== '') data-pbv-watermark="{{ $watermark }}" @endif>
+         @if ($watermark !== '') data-pbv-watermark="{{ $watermark }}" @endif
+         @if ($hideLists['tablet'] !== []) data-pbv-hide-tablet="{{ $partVisibility->attribute($hideLists, 'tablet') }}" @endif
+         @if ($hideLists['mobile'] !== []) data-pbv-hide-mobile="{{ $partVisibility->attribute($hideLists, 'mobile') }}" @endif
+         @if ($hidePreview !== []) data-pbv-hide-preview="{{ implode(' ', $hidePreview) }}" @endif>
         <div class="pbv-frame" tabindex="0" aria-label="{{ $ariaLabel }}">
             <video class="pbv-el"
                    controls

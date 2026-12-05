@@ -93,6 +93,23 @@
     if ($storageKey === '') {
         $storageKey = 'pba-'.substr(md5($title.'|'.implode('|', array_column($episodes, 'src'))), 0, 16);
     }
+
+    // ---- per-device part hiding ------------------------------------------
+    // Same contract as the video player: the ticked tablet/mobile parts reach
+    // the published page as max-width queries (emitted in the style partial),
+    // and the previewed device's own list travels in an attribute because the
+    // builder preview always renders at desktop width.
+    $partVisibility = app(\Elearnac\PageBuilder\Services\PartVisibility::class);
+    $partSelectors = [
+        'playlist' => '.pba-list',
+        'cover' => '.pba-cover-wrap',
+        'waveform' => '.pba-wave-wrap',
+        'download' => '.pba-dl',
+        'speed' => '.pba-speed-wrap',
+        'repeat' => '.pba-repeat',
+    ];
+    $hideLists = $partVisibility->lists($settings, array_keys($partSelectors));
+    $hidePreview = $editable ? array_values(array_intersect(array_keys($partSelectors), (array) $setting('mobile_hide', []))) : [];
 @endphp
 <div style="display: contents">
 @if ($first !== null)
@@ -112,6 +129,9 @@
          data-pba-autoload="{{ $autoplay ? '1' : '0' }}"
          data-pba-storage="{{ $storageKey }}"
          data-pba-playlist="{{ json_encode($episodes) }}"
+         @if ($hideLists['tablet'] !== []) data-pba-hide-tablet="{{ $partVisibility->attribute($hideLists, 'tablet') }}" @endif
+         @if ($hideLists['mobile'] !== []) data-pba-hide-mobile="{{ $partVisibility->attribute($hideLists, 'mobile') }}" @endif
+         @if ($hidePreview !== []) data-pba-hide-preview="{{ implode(' ', $hidePreview) }}" @endif
          tabindex="0"
          role="region"
          aria-label="{{ $ariaLabel }}">

@@ -35,6 +35,17 @@ final class ComponentRegistry
         return $this->all()[$type] ?? null;
     }
 
+    /**
+     * `user`  — the designer may tune this element per device (the default).
+     * `auto`  — the element adapts itself; per-device editing is locked so a
+     *           value cannot be written into an internal responsive system
+     *           (a menu drawer, a free-canvas coordinate) and break the page.
+     */
+    public function responsiveMode(string $type): string
+    {
+        return ($this->get($type)['responsive'] ?? 'user') === 'auto' ? 'auto' : 'user';
+    }
+
     public function defaults(string $type): array
     {
         $component = $this->get($type);

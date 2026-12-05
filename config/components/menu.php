@@ -137,6 +137,7 @@ return [
         [
             'children' => true,
             'variant' => 'menu',
+            'responsive' => 'auto',
             'description' => 'منوی افقی با زیرمنوی متصل به المان فرزند؛ در موبایل خودکار به دکمه و کشوی کناری تبدیل میشود.',
         ]
     ),
@@ -148,6 +149,7 @@ return [
         $verticalFields,
         [
             'variant' => 'vertical-menu',
+            'responsive' => 'auto',
             'description' => 'منوی عمودی با زیرمنوهای آکاردئونی و تورفتگی نامحدود؛ برای ستون کناری یا زیرمنوی یک آیتم منو.',
         ]
     ),
@@ -159,6 +161,7 @@ return [
         $megaFields,
         [
             'variant' => 'mega-menu',
+            'responsive' => 'auto',
             'description' => 'مگا منوی چندستونه مثل سایت؛ هر آیتم بالایی یک ستون میشود و زیرمجموعه‌هایش لینکهای همان ستون.',
         ]
     ),

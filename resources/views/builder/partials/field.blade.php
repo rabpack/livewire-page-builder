@@ -1,16 +1,29 @@
 @php
     $designDevice = $designDevice ?? 'desktop';
     $basePath = $selected.'.settings.'.$key;
+    // A field may declare which devices it exists on (`devices`). A part-hiding
+    // switch, for example, only means something at tablet/mobile sizes, so it
+    // is never offered while the desktop device is selected.
+    $fieldDevices = $field['devices'] ?? null;
+    $onAllowedDevice = ! is_array($fieldDevices) || in_array($designDevice, $fieldDevices, true);
     // Tailwind declarations carry their own breakpoint per row, so they are
-    // never duplicated into the per-device override tree.
-    $dataPath = ($designDevice === 'desktop' || ($field['type'] ?? '') === 'styles' || ($field['base_only'] ?? false))
+    // never duplicated into the per-device override tree. The same is true of
+    // `base_only` fields and of `auto` elements, whose responsive behaviour is
+    // computed by the builder itself — a per-device value there would land in
+    // an internal system (a menu drawer, a canvas coordinate) and break it.
+    $responsiveLocked = $responsiveLocked ?? false;
+    $dataPath = ($designDevice === 'desktop' || ! $onAllowedDevice || $responsiveLocked
+        || ($field['type'] ?? '') === 'styles' || ($field['base_only'] ?? false))
         ? $basePath
         : $selected.'.settings.responsive.'.$designDevice.'.'.$key;
     $fieldPath = 'document.'.$dataPath;
     $fieldValue = data_get($document, $dataPath, data_get($document, $basePath, $field['default'] ?? null));
     $visibleWhen = $field['visible_when'] ?? null;
-    $fieldVisible = true;
-    if (is_array($visibleWhen) && isset($visibleWhen['key'])) {
+    // Both conditions must hold: the field exists on this device AND its
+    // own `visible_when` gate passes (a visible_when branch must never
+    // re-show a field the device forbids).
+    $fieldVisible = $onAllowedDevice;
+    if ($fieldVisible && is_array($visibleWhen) && isset($visibleWhen['key'])) {
         $conditionPath = $selected.'.settings.'.$visibleWhen['key'];
         $conditionValue = (string) data_get($document, $conditionPath, $visibleWhen['default'] ?? '');
         $fieldVisible = isset($visibleWhen['in'])
@@ -39,6 +52,20 @@
                 <span class="relative h-5 w-9 rounded-full bg-slate-300 transition-colors peer-checked:bg-brand-500 dark:bg-slate-600 after:absolute after:start-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-4 rtl:peer-checked:after:-translate-x-4"></span>
                 <span class="text-[10px] text-slate-500">{{ $fieldValue ? 'فعال' : 'غیرفعال' }}</span>
             </label>
+            @break
+
+        @case('checks')
+            {{-- Several can apply at once, so each choice is its own checkbox
+                 bound to the same array property. --}}
+            <div class="space-y-0.5">
+                @foreach (($field['options'] ?? []) as $choice => $choiceLabel)
+                    <label class="flex cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 hover:bg-slate-50 dark:hover:bg-slate-800">
+                        <input type="checkbox" value="{{ $choice }}" wire:model.live="{{ $fieldPath }}"
+                               class="size-3.5 rounded border-slate-300 accent-brand-500">
+                        <span class="text-[11px] text-slate-600 dark:text-slate-300">{{ $choiceLabel }}</span>
+                    </label>
+                @endforeach
+            </div>
             @break
 
         @case('font')

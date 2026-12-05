@@ -35,6 +35,15 @@ final class Fields
     }
 
     /**
+     * A tick-list of choices that saves an array of the ticked keys — used for
+     * "hide these parts at this size" switches where several can apply at once.
+     */
+    public static function checks(string $label, array $options, array $default = [], string $section = 'content'): array
+    {
+        return ['type' => 'checks', 'label' => $label, 'options' => $options, 'default' => $default, 'section' => $section];
+    }
+
+    /**
      * Shared top-level width choice for every element. It is intentionally not
      * per-device: full width stays full width on every screen.
      */

@@ -52,6 +52,9 @@
         ? substr((string) $selected, 0, (int) strrpos((string) $selected, '.children.'))
         : null;
     $isCanvasChild = $canvasParent !== null && data_get($document, $canvasParent.'.type') === 'canvas';
+    // `auto` elements (menus, the free canvas) own their responsive behaviour;
+    // the field partial needs the flag to keep every value on the base path.
+    $responsiveLocked = app(\Elearnac\PageBuilder\ComponentRegistry::class)->responsiveMode($type) === 'auto';
 @endphp
 
 <div class="mb-2 flex flex-wrap items-center gap-1 text-[10px] text-slate-400">
@@ -64,7 +67,7 @@
     <span class="font-bold text-brand-600 dark:text-brand-300">{{ end($selectionTrail)['label'] }}</span>
 </div>
 
-@include('page-builder::builder.partials.design-device')
+@include('page-builder::builder.partials.design-device', ['responsiveLocked' => $responsiveLocked])
 
 <div class="mb-3 flex items-center gap-2 rounded-lg border border-brand-200 bg-brand-50 p-2 dark:border-brand-500/20 dark:bg-brand-500/10">
     <span class="grid size-7 place-items-center rounded-md bg-brand-500 text-white"><i class="{{ $definition['icon'] ?? 'far fa-cube' }} text-xs"></i></span>
@@ -125,6 +128,7 @@
                 'fonts' => $fonts,
                 'categories' => $categories,
                 'fieldPresentation' => $fieldPresentation,
+                'responsiveLocked' => $responsiveLocked,
             ])
         @empty
             <p class="rounded-lg border border-dashed border-slate-200 p-3 text-center text-[11px] text-slate-400">تنظیمهایی برای این بخش وجود ندارد.</p>

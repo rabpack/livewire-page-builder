@@ -128,4 +128,10 @@
             @media (max-width:639px){.pbv .pbv-time{display:none}}
             @media (max-width:1023px){.pbv .pbv-vol{display:none}}
             @media (prefers-reduced-motion:reduce){.pbv *{transition:none!important;animation:none!important}}
+            {{-- Per-device part hiding: the ticked parts of the tablet/mobile
+                 override, and the previewed device's list for the builder
+                 (which renders at desktop width, where the queries never
+                 fire). Values are validated against the fixed key list. --}}
+            {!! $partVisibility->css($hideLists, $partSelectors, 'data-pbv') !!}
+            {!! $partVisibility->previewCss($hidePreview, $partSelectors, 'data-pbv') !!}
         </style>
