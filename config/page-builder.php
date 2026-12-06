@@ -111,6 +111,32 @@ return [
         'limit' => 500,
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Star Rating (امتیاز ستاره‌ای)
+    |
+    | The rating element either shows a fixed value or lets a signed-in
+    | visitor record their own score. The site declares, in these two keys,
+    | which models the element integrates with and where a score is stored;
+    | the package itself never references a site module.
+    |
+    | - score_model: the Eloquent model behind the score table. It must expose
+    |   `user_id`, `star_scorable_id`, `star_scorable_type` and `score`.
+    |   Without it the element silently falls back to display mode.
+    | - targets: config key => ['label' => Persian name, 'model' => FQCN].
+    |   The keys are what the owner picks in the «امتیاز برای چه چیزی» dropdown.
+    |   The `page` target additionally falls back to the id of the page being
+    |   rendered, so it needs no id typed by hand.
+    |
+    */
+
+    'rating' => [
+        'score_model' => null,
+        'targets' => [
+            'page' => ['label' => 'همین صفحه', 'model' => null],
+        ],
+    ],
+
     'components' => array_replace_recursive(
         require __DIR__.'/components/container.php',
         require __DIR__.'/components/structure.php',
@@ -121,6 +147,7 @@ return [
         require __DIR__.'/components/input.php',
         require __DIR__.'/components/menu.php',
         require __DIR__.'/components/accordion.php',
+        require __DIR__.'/components/rating.php',
     ),
 
     'icons' => require __DIR__.'/icons.php',
