@@ -1,5 +1,8 @@
 @php
     $prices = $priceCalculator->calculate((array) ($item['_raw'] ?? $item), $pricing);
+    if (! empty($promo['active'])) {
+        $prices = $priceCalculator->applyPromotion($prices, (float) $promo['percent']);
+    }
     $role = (string) ($settings['price_role'] ?? 'full');
     $decimals = max(0, min(4, (int) ($pricing['decimals'] ?? 0)));
     $currency = trim((string) ($pricing['currency'] ?? 'تومان'));

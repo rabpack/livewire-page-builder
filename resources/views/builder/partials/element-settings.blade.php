@@ -4,7 +4,7 @@
     $componentDefinition = app(\Elearnac\PageBuilder\ComponentRegistry::class)->get($type) ?? [];
     $isSliderCardElement = false;
     if (preg_match('/^(.*)\.settings\.card\.\d+/', (string) $selected, $cardMatch)
-        && data_get($document, $cardMatch[1].'.type') === 'dynamic-slider') {
+        && \Elearnac\PageBuilder\Support\SliderTypes::isSlider(data_get($document, $cardMatch[1].'.type'))) {
         $isSliderCardElement = true;
         $sliderRoot = $cardMatch[1];
         $sliderSource = (string) data_get($document, $sliderRoot.'.settings.source', 'manual');
@@ -18,7 +18,7 @@
             'fields' => \Elearnac\PageBuilder\Support\SliderCardElements::fields($type, $cardSettings, $fieldOptions, $fieldTypes),
         ];
         $componentDefinition = [];
-    } elseif ($type === 'dynamic-slider') {
+    } elseif (\Elearnac\PageBuilder\Support\SliderTypes::isSlider($type)) {
         $catalog = app(\Elearnac\PageBuilder\Services\SliderSourceCatalog::class);
         $sliderSource = (string) data_get($document, $selected.'.settings.source', 'manual');
         $sourceDefinition = $catalog->source($sliderSource) ?? [];

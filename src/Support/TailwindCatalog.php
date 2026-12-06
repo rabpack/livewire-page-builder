@@ -437,7 +437,7 @@ final class TailwindCatalog
                 }
             }
 
-            if (($block['type'] ?? '') === 'dynamic-slider') {
+            if (SliderTypes::isSlider($block['type'] ?? null)) {
                 foreach ((array) ($block['settings']['card'] ?? []) as $cardBlock) {
                     if (is_array($cardBlock)) {
                         $entries = array_merge($entries, $this->flatten([$cardBlock]));

@@ -33,6 +33,34 @@ final class SliderPriceCalculator
         return $this->result($original, max(0.0, $final), true);
     }
 
+    /**
+     * «اسلایدر ویژه» takes the price this calculator produced and drops it by
+     * the slider's own discount percent, keeping the pre-discount figure as
+     * the struck-through original so the badge shows the total saving.
+     *
+     * @param  array{final: ?float, original: ?float, discount_amount: ?float,
+     *     discount_percent: ?float, is_free: bool}  $prices
+     * @return array{final: ?float, original: ?float, discount_amount: ?float,
+     *     discount_percent: ?float, is_free: bool}
+     */
+    public function applyPromotion(array $prices, float $percent): array
+    {
+        if ($percent <= 0.0 || $prices['final'] === null) {
+            return $prices;
+        }
+
+        $original = $prices['original'] ?? $prices['final'];
+        $final = round($prices['final'] * (1 - min(100.0, $percent) / 100), 2);
+
+        return [
+            'final' => $final,
+            'original' => $original,
+            'discount_amount' => round($original - $final, 2),
+            'discount_percent' => $this->discountPercent($original, $final),
+            'is_free' => $final === 0.0,
+        ];
+    }
+
     private function fromFinalPrice(float $price, float $discount, string $type): array
     {
         $final = max(0.0, $price);

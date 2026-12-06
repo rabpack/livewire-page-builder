@@ -70,7 +70,11 @@
             $color('bullet_active_color', 'رنگ حالت فعال'),
         ]],
     ];
-    $defaults = (array) config('page-builder.components.dynamic-slider.fields.appearance.default', []);
+    // Both slider types carry the identical appearance field; read the
+    // defaults from the selected element so a future variant stays correct.
+    $sliderType = (string) data_get($document, $selected.'.type', 'dynamic-slider');
+    $defaults = (array) config('page-builder.components.'.$sliderType.'.fields.appearance.default', [])
+        ?: (array) config('page-builder.components.dynamic-slider.fields.appearance.default', []);
 @endphp
 <div class="space-y-2" data-testid="slider-appearance-settings">
     <div class="space-y-1 rounded-lg bg-brand-50 p-2 text-[10px] leading-5 text-brand-800 dark:bg-brand-500/10 dark:text-brand-200">

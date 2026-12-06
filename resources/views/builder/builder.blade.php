@@ -24,8 +24,12 @@
     <div class="fixed inset-0 z-[55] bg-slate-950/50 backdrop-blur-sm sm:hidden" x-show="panelOpen" x-cloak @click="panelOpen=false" aria-hidden="true"></div>
 
     {{-- Right sidebar --}}
-    <aside class="fixed inset-y-0 right-0 z-[60] flex h-full w-[min(94vw,400px)] shrink-0 grow-0 flex-col border-e border-slate-200 bg-white shadow-2xl transition-transform duration-200 dark:border-slate-800 dark:bg-slate-900 sm:static sm:z-auto sm:h-full sm:w-[400px] sm:min-w-[400px] sm:max-w-[400px] sm:translate-x-0 sm:shadow-none"
-           :class="panelOpen ? 'translate-x-0' : 'translate-x-full'" x-cloak>
+    {{-- `max-sm:` only: a transform turns the element into the containing block
+         of `position:fixed` descendants, which would anchor the Jalali date
+         panel to this sidebar instead of the viewport. On a phone the drawer
+         still slides (and the picker then behaves as a sheet inside it). --}}
+    <aside class="fixed inset-y-0 right-0 z-[60] flex h-full w-[min(94vw,400px)] shrink-0 grow-0 flex-col border-e border-slate-200 bg-white shadow-2xl max-sm:transition-transform max-sm:duration-200 dark:border-slate-800 dark:bg-slate-900 sm:static sm:z-auto sm:h-full sm:w-[400px] sm:min-w-[400px] sm:max-w-[400px] sm:shadow-none"
+           :class="panelOpen ? 'max-sm:translate-x-0' : 'max-sm:translate-x-full'" x-cloak>
 
         {{-- On a phone this header folds into two deliberate rows: the first
              carries only the close and the theme buttons (both pinned at a

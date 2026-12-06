@@ -2,6 +2,8 @@
 
 namespace Elearnac\PageBuilder\Services;
 
+use Elearnac\PageBuilder\Support\SliderTypes;
+
 final class ResponsiveStyles
 {
     private const QUERIES = [
@@ -69,7 +71,7 @@ final class ResponsiveStyles
 
             $css .= $this->visibilityCss((array) ($block['children'] ?? []), $path.'.children');
 
-            if ($block['type'] === 'dynamic-slider') {
+            if (SliderTypes::isSlider($block['type'] ?? null)) {
                 $css .= $this->visibilityCss((array) data_get($block, 'settings.card', []), $path.'.settings.card');
             }
         }
@@ -90,7 +92,7 @@ final class ResponsiveStyles
             $blocks[$path] = (array) ($block['settings'] ?? []);
             $blocks += $this->blocks((array) ($block['children'] ?? []), $path.'.children');
 
-            if ($block['type'] === 'dynamic-slider') {
+            if (SliderTypes::isSlider($block['type'] ?? null)) {
                 $blocks += $this->blocks((array) data_get($block, 'settings.card', []), $path.'.settings.card');
             }
         }

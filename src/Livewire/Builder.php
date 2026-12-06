@@ -980,7 +980,7 @@ class Builder extends Component
             return null;
         }
 
-        if ($this->tree()->value($this->document, $this->selected.'.type') === 'dynamic-slider'
+        if (\Elearnac\PageBuilder\Support\SliderTypes::isSlider($this->tree()->value($this->document, $this->selected.'.type'))
             && preg_match('/^items_(\d+)_image$/', $this->fileKey, $matches)) {
             $index = (int) $matches[1];
             if (! is_array($this->tree()->value($this->document, $this->selected.'.settings.items.'.$index))) {
@@ -1308,7 +1308,7 @@ class Builder extends Component
 
     public function setSliderItemImage(int $index): void
     {
-        if ($this->selected === null || $this->tree()->value($this->document, $this->selected.'.type') !== 'dynamic-slider') {
+        if ($this->selected === null || ! \Elearnac\PageBuilder\Support\SliderTypes::isSlider($this->tree()->value($this->document, $this->selected.'.type'))) {
             return;
         }
         if (! is_array($this->tree()->value($this->document, $this->selected.'.settings.items.'.$index))) {
@@ -1322,7 +1322,7 @@ class Builder extends Component
 
     public function removeSliderItemImage(int $index): void
     {
-        if ($this->selected === null || $this->tree()->value($this->document, $this->selected.'.type') !== 'dynamic-slider') {
+        if ($this->selected === null || ! \Elearnac\PageBuilder\Support\SliderTypes::isSlider($this->tree()->value($this->document, $this->selected.'.type'))) {
             return;
         }
 
@@ -1545,11 +1545,12 @@ class Builder extends Component
      */
     public function resetSliderAppearanceValue(string $key): void
     {
-        if ($this->selected === null || $this->tree()->value($this->document, $this->selected.'.type') !== 'dynamic-slider') {
+        if ($this->selected === null || ! \Elearnac\PageBuilder\Support\SliderTypes::isSlider($this->tree()->value($this->document, $this->selected.'.type'))) {
             return;
         }
 
-        $defaults = (array) data_get($this->registry()->get('dynamic-slider'), 'fields.appearance.default', []);
+        $sliderType = (string) $this->tree()->value($this->document, $this->selected.'.type');
+        $defaults = (array) data_get($this->registry()->get($sliderType), 'fields.appearance.default', []);
 
         if (! array_key_exists($key, $defaults)) {
             return;
@@ -1582,7 +1583,8 @@ class Builder extends Component
             return;
         }
 
-        $default = data_get($this->registry()->get('dynamic-slider'), 'fields.appearance.default.'.$matches[2]);
+        $sliderType = (string) $this->tree()->value($this->document, $matches[1].'.type');
+        $default = data_get($this->registry()->get($sliderType), 'fields.appearance.default.'.$matches[2]);
         if (! is_int($default) && ! is_float($default)) {
             return;
         }
@@ -1634,7 +1636,7 @@ class Builder extends Component
     }
 
     public function applySliderCardPreset(string $preset): void    {
-        if ($this->selected === null || $this->tree()->value($this->document, $this->selected.'.type') !== 'dynamic-slider') {
+        if ($this->selected === null || ! \Elearnac\PageBuilder\Support\SliderTypes::isSlider($this->tree()->value($this->document, $this->selected.'.type'))) {
             return;
         }
         if (! array_key_exists($preset, SliderCardPresets::options())) {
@@ -1656,7 +1658,7 @@ class Builder extends Component
 
         $root = substr($path, 0, $position);
 
-        return $this->tree()->value($this->document, $root.'.type') === 'dynamic-slider' ? $root : null;
+        return \Elearnac\PageBuilder\Support\SliderTypes::isSlider($this->tree()->value($this->document, $root.'.type')) ? $root : null;
     }
 
     private function normalizeSwiperCompatibility(string $name): void

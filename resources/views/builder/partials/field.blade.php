@@ -127,6 +127,13 @@
             ])
             @break
 
+        @case('jalali')
+            @include('page-builder::builder.partials.jalali-field', [
+                'fieldPath' => $fieldPath,
+                'fieldValue' => $fieldValue,
+            ])
+            @break
+
         @case('files')
             @include('page-builder::builder.partials.files-field', [
                 'images' => (array) $fieldValue,

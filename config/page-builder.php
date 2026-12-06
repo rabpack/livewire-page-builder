@@ -143,6 +143,7 @@ return [
         require __DIR__.'/components/basic.php',
         require __DIR__.'/components/dynamic.php',
         require __DIR__.'/components/dynamic-slider.php',
+        require __DIR__.'/components/special-slider.php',
         require __DIR__.'/components/form.php',
         require __DIR__.'/components/input.php',
         require __DIR__.'/components/menu.php',

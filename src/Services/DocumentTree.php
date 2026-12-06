@@ -75,7 +75,7 @@ final class DocumentTree
                 $block['children'] = $this->prune($block['children']);
             }
 
-            if (($block['type'] ?? '') === 'dynamic-slider' && isset($block['settings']['card']) && is_array($block['settings']['card'])) {
+            if (\Elearnac\PageBuilder\Support\SliderTypes::isSlider($block['type'] ?? null) && isset($block['settings']['card']) && is_array($block['settings']['card'])) {
                 $block['settings']['card'] = $this->prune($block['settings']['card']);
             }
 
