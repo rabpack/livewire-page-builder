@@ -120,6 +120,7 @@ return [
         require __DIR__.'/components/form.php',
         require __DIR__.'/components/input.php',
         require __DIR__.'/components/menu.php',
+        require __DIR__.'/components/accordion.php',
     ),
 
     'icons' => require __DIR__.'/icons.php',
