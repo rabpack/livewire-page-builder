@@ -92,6 +92,16 @@
         .pba .pba-bar{gap:8px}
         .pba .pba-now{flex-basis:100%;order:3}
         .pba .pba-list{max-height:220px}
+        {{-- The transport row (2 skips + mute + volume + prev/next + the big
+             play button) measured 340px against 314px of room on a 390px
+             phone and could not shrink (`flex:0 0 auto`), so it pushed the
+             whole bar sideways. Tighten every control instead of letting it
+             overflow; the volume slider is already open on touch devices. --}}
+        .pba .pba-transport{gap:4px;flex:1 1 auto;justify-content:center}
+        .pba .pba-side{gap:4px}
+        .pba .pba-btn{min-width:34px;height:34px;padding:0 5px}
+        .pba .pba-big{width:46px;height:46px;font-size:17px}
+        .pba .pba-vol{width:52px;opacity:1}
     }
 
     {{-- Dark theme: surfaces only — every accent already comes from

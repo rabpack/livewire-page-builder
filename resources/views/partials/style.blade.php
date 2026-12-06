@@ -75,6 +75,11 @@
    below the board and lands at the release point — including coordinates below
    0% or above 100%. */
 .pb-free-canvas-shell-editable{padding:1.75rem;margin:-1.75rem;border-radius:12px;transition:background .15s ease}
+/* On a phone the preview frame only has 8px of padding, so a 28px halo would
+   push the shell past the viewport (measured +26px of horizontal scroll). The
+   halo shrinks to exactly the frame padding there — drops still land outside
+   the board without any overflow. */
+@media(max-width:640px){.pb-free-canvas-shell-editable{padding:.5rem;margin:-.5rem}}
 .pb-free-canvas-shell-editable.pb-drop-active{background:rgba(24,183,165,.1);box-shadow:inset 0 0 0 1px rgba(24,183,165,.45)}
 /* The builder preview frame clips at the simulated page width. A free canvas
    must still show items placed beside/above/below the board, so the frame opens

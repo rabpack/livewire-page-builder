@@ -27,33 +27,40 @@
     <aside class="fixed inset-y-0 right-0 z-[60] flex h-full w-[min(94vw,400px)] shrink-0 grow-0 flex-col border-e border-slate-200 bg-white shadow-2xl transition-transform duration-200 dark:border-slate-800 dark:bg-slate-900 sm:static sm:z-auto sm:h-full sm:w-[400px] sm:min-w-[400px] sm:max-w-[400px] sm:translate-x-0 sm:shadow-none"
            :class="panelOpen ? 'translate-x-0' : 'translate-x-full'" x-cloak>
 
-        <div class="flex items-center gap-1 border-b border-slate-200 p-2 dark:border-slate-800">
-            <button type="button" @click="panelOpen=false" class="grid size-9 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 sm:hidden" aria-label="بستن پنل المانها">
+        {{-- On a phone this header folds into two deliberate rows: the first
+             carries only the close and the theme buttons (both pinned at a
+             tappable size), the second gives the five tabs the full panel
+             width so their Persian labels are never truncated. Desktop keeps
+             the single row. --}}
+        <div class="flex flex-wrap items-center gap-1 border-b border-slate-200 p-2 dark:border-slate-800">
+            <button type="button" @click="panelOpen=false" class="order-1 grid size-9 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 sm:hidden" aria-label="بستن پنل المانها">
                 <i class="far fa-times"></i>
             </button>
-            <button type="button" @click="panelTab='add'" :class="panelTab==='add' ? 'bg-brand-500 text-white' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'"
-                    class="flex-1 rounded-lg px-3 py-2 text-xs font-extrabold transition-colors">
+            <div class="order-3 flex w-full min-w-0 gap-1 sm:order-2 sm:w-auto sm:flex-1">
+                <button type="button" @click="panelTab='add'" :class="panelTab==='add' ? 'bg-brand-500 text-white' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'"
+                    class="min-w-0 flex-auto truncate rounded-lg px-1.5 py-2 text-xs font-extrabold transition-colors">
                 <i class="far fa-plus me-1"></i>المانها
-            </button>
-            <button type="button" @click="panelTab='settings'" :class="panelTab==='settings' ? 'bg-brand-500 text-white' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'"
-                    class="flex-1 rounded-lg px-3 py-2 text-xs font-extrabold transition-colors">
+                </button>
+                <button type="button" @click="panelTab='settings'" :class="panelTab==='settings' ? 'bg-brand-500 text-white' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'"
+                    class="min-w-0 flex-auto truncate rounded-lg px-1.5 py-2 text-xs font-extrabold transition-colors">
                 <i class="far fa-sliders-h me-1"></i>تنظیمات
-            </button>
-            <button type="button" @click="panelTab='layers'" :class="panelTab==='layers' ? 'bg-brand-500 text-white' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'"
-                    class="flex-1 rounded-lg px-3 py-2 text-xs font-extrabold transition-colors" title="لایهها و ساختار صفحه">
+                </button>
+                <button type="button" @click="panelTab='layers'" :class="panelTab==='layers' ? 'bg-brand-500 text-white' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'"
+                    class="min-w-0 flex-auto truncate rounded-lg px-1.5 py-2 text-xs font-extrabold transition-colors" title="لایهها و ساختار صفحه">
                 <i class="far fa-sitemap me-1"></i>لایهها
-            </button>
-            <button type="button" @click="panelTab='page'" :class="panelTab==='page' ? 'bg-brand-500 text-white' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'"
-                    class="flex-1 rounded-lg px-3 py-2 text-xs font-extrabold transition-colors">
+                </button>
+                <button type="button" @click="panelTab='page'" :class="panelTab==='page' ? 'bg-brand-500 text-white' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'"
+                    class="min-w-0 flex-auto truncate rounded-lg px-1.5 py-2 text-xs font-extrabold transition-colors">
                 <i class="far fa-file me-1"></i>صفحه
-            </button>
-            <button type="button" @click="panelTab='history'" :class="panelTab==='history' ? 'bg-brand-500 text-white' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'"
-                    class="flex-1 rounded-lg px-3 py-2 text-xs font-extrabold transition-colors" title="تاریخچه و نسخهها">
+                </button>
+                <button type="button" @click="panelTab='history'" :class="panelTab==='history' ? 'bg-brand-500 text-white' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'"
+                    class="min-w-0 flex-auto truncate rounded-lg px-1.5 py-2 text-xs font-extrabold transition-colors" title="تاریخچه و نسخهها">
                 <i class="far fa-history me-1"></i>تاریخچه
-            </button>
-            <button type="button" @click="toggleTheme()" class="grid size-9 place-items-center rounded-lg border border-slate-200 text-slate-500 hover:border-brand-400 dark:border-slate-700" aria-label="تغییر پوسته">
-                <i class="far fa-moon text-xs" x-show="!darkMode"></i>
-                <i class="far fa-sun text-xs" x-show="darkMode" x-cloak></i>
+                </button>
+            </div>
+            <button type="button" @click="toggleTheme()" class="order-2 ms-auto grid size-11 shrink-0 sm:order-3 sm:ms-0 place-items-center rounded-lg border border-slate-200 text-slate-600 hover:border-brand-400 dark:border-slate-700 dark:text-slate-300" aria-label="تغییر پوسته">
+                <i class="far fa-moon text-sm" x-show="!darkMode"></i>
+                <i class="far fa-sun text-sm" x-show="darkMode" x-cloak></i>
             </button>
         </div>
 
@@ -133,13 +140,13 @@
             <div class="order-2 flex items-center gap-1 sm:order-none">
                 <button type="button" @click="previewDark = !previewDark; $wire.call('setStyleMode', previewDark ? 'dark' : 'light')" :class="previewDark ? 'bg-slate-950 text-white' : 'text-slate-500 hover:bg-white dark:hover:bg-slate-800'"
                         :title="previewDark ? 'برگشت به پیش‌نمایش روشن' : 'پیش‌نمایش و ویرایش حالت تاریک — پنل روشن می‌ماند'"
-                        class="flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold transition-colors dark:border-slate-700">
-                    <i class="far fa-moon text-[10px]" :class="previewDark ? 'hidden' : ''"></i>
-                    <i class="far fa-sun text-[10px]" :class="previewDark ? '' : 'hidden'"></i>
+                        class="flex h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-2 text-sm font-bold transition-colors dark:border-slate-700 lg:px-3">
+                    <i class="far fa-moon" :class="previewDark ? 'hidden' : ''"></i>
+                    <i class="far fa-sun" :class="previewDark ? '' : 'hidden'"></i>
                     <span class="hidden lg:inline" x-text="previewDark ? 'حالت روشن صفحه' : 'حالت تاریک صفحه'"></span>
                 </button>
-                <button type="button" wire:click="undo" class="grid size-9 place-items-center rounded-lg border border-slate-200 text-xs font-bold text-slate-600 dark:border-slate-700 dark:text-slate-300" title="واگرد"><i class="far fa-undo"></i></button>
-                <button type="button" wire:click="redo" class="grid size-9 place-items-center rounded-lg border border-slate-200 text-xs font-bold text-slate-600 dark:border-slate-700 dark:text-slate-300" title="بازگرد"><i class="far fa-redo"></i></button>
+                <button type="button" wire:click="undo" class="grid size-9 shrink-0 place-items-center rounded-lg border border-slate-200 text-xs font-bold text-slate-600 dark:border-slate-700 dark:text-slate-300" title="واگرد"><i class="far fa-undo"></i></button>
+                <button type="button" wire:click="redo" class="grid size-9 shrink-0 place-items-center rounded-lg border border-slate-200 text-xs font-bold text-slate-600 dark:border-slate-700 dark:text-slate-300" title="بازگرد"><i class="far fa-redo"></i></button>
                 @if ($savedAt)
                     <span class="hidden items-center gap-1 rounded-lg bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300 sm:inline-flex">
                         <i class="far fa-check-circle"></i>ذخیره شد — {{ $savedAt }}
