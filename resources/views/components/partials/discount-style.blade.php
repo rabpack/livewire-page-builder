@@ -52,7 +52,9 @@
         background:var(--cd-bg,rgb(15 23 42/.74));backdrop-filter:blur(12px);
         border:1px solid rgb(255 255 255/.18);box-shadow:0 20px 45px -26px rgb(0 0 0/.85)}
     .pb-cd-title{margin:0;font-size:.74rem;font-weight:800;letter-spacing:.02em;color:rgb(255 255 255/.8)}
-    .pb-cd-row{display:flex;gap:.45rem}
+    /* direction:ltr → ترتیب چپ به راست همان ترتیب DOM است: روز، ساعت، دقیقه، ثانیه.
+       بدون آن، RTL بودن صفحه اولین فرزند (روز) را می‌برد به سمت راست. */
+    .pb-cd-row{display:flex;gap:.45rem;direction:ltr}
     .pb-cd-unit{min-width:3.9rem;padding:.5rem .3rem;border-radius:calc(var(--cd-radius,14px) * .7);text-align:center;
         background:rgb(255 255 255/.1);border:1px solid rgb(255 255 255/.18)}
     .pb-cd-num{display:block;font-size:var(--cd-num,24px);font-weight:900;line-height:1.2;
