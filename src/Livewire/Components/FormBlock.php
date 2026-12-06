@@ -46,9 +46,10 @@ class FormBlock extends UniversalBlock
         string $device = 'desktop',
         int $previewVersion = 0,
         string $type = '',
-        string $view = ''
+        string $view = '',
+        bool $hosted = false
     ): void {
-        parent::mount($settings, $children, $editable, $path, $selectedPath, $device, $previewVersion, $type, $view);
+        parent::mount($settings, $children, $editable, $path, $selectedPath, $device, $previewVersion, $type, $view, $hosted);
         $this->resetForm();
     }
 

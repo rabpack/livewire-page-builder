@@ -15,6 +15,13 @@ class UniversalBlock extends BlockComponent
     public string $type = '';
     public string $view = '';
 
+    /**
+     * True when this element hangs inside a bar's panel. A menu submenu in
+     * that position must not fold into its own phone drawer — the bar that
+     * opened it already owns one.
+     */
+    public bool $hosted = false;
+
     public function mount(
         array $settings = [],
         array $children = [],
@@ -24,11 +31,13 @@ class UniversalBlock extends BlockComponent
         string $device = 'desktop',
         int $previewVersion = 0,
         string $type = '',
-        string $view = ''
+        string $view = '',
+        bool $hosted = false
     ): void {
         parent::mount($settings, $children, $editable, $path, $selectedPath, $device, $previewVersion);
         $this->type = $type;
         $this->view = $view;
+        $this->hosted = $hosted;
     }
 
     public function setting(string $key, mixed $default = null): mixed

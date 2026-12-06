@@ -48,9 +48,10 @@ class InputBlock extends UniversalBlock
         string $device = 'desktop',
         int $previewVersion = 0,
         string $type = '',
-        string $view = ''
+        string $view = '',
+        bool $hosted = false
     ): void {
-        parent::mount($settings, $children, $editable, $path, $selectedPath, $device, $previewVersion, $type, $view);
+        parent::mount($settings, $children, $editable, $path, $selectedPath, $device, $previewVersion, $type, $view, $hosted);
 
         // A controlled input takes its value from the component state, so the
         // state has to start at the field's natural value (an empty array for

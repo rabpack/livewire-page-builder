@@ -71,6 +71,21 @@ $animationField = $base(Fields::select('انیمیشن باز و بسته شدن
     'none' => 'بدون انیمیشن',
 ], 'fade', 'style'));
 
+/**
+ * The phone trigger every menu shape folds into. A standalone «مگا منو» or
+ * «منوی عمودی» becomes the same burger + drawer the bar already has, so it
+ * needs the very same controls.
+ */
+$burgerFields = [
+    'burger_label' => $base(Fields::text('متن دکمه منو در موبایل', 'منو')),
+    'burger_icon' => $base(Fields::text('آیکون دکمه منو (far fa-…)', 'far fa-bars')),
+    'drawer_width' => Fields::number('عرض کشوی موبایل (px)', 320, 'style', 240, 480),
+    'burger_color' => Fields::color('رنگ دکمه منو', '#0f172a', 'style'),
+    'burger_color_dark' => Fields::color('رنگ دکمه منو در حالت تاریک', '#e2e8f0', 'style'),
+    'burger_bg' => Fields::color('پس‌زمینه دکمه منو', '#ffffff', 'style'),
+    'burger_bg_dark' => Fields::color('پس‌زمینه دکمه منو در حالت تاریک', '#0f172a', 'style'),
+];
+
 $barFields = Fields::merge(
     $sourceFields,
     [
@@ -79,19 +94,11 @@ $barFields = Fields::merge(
             'click' => 'با کلیک',
         ], 'hover')),
         'animation' => $animationField,
-        'burger_label' => $base(Fields::text('متن دکمه منو در موبایل', 'منو')),
-        'burger_icon' => $base(Fields::text('آیکون دکمه منو (far fa-…)', 'far fa-bars')),
     ],
     $showFields,
     $panelFields,
     $hoverFields,
-    [
-        'drawer_width' => Fields::number('عرض کشوی موبایل (px)', 320, 'style', 240, 480),
-        'burger_color' => Fields::color('رنگ دکمه منو', '#0f172a', 'style'),
-        'burger_color_dark' => Fields::color('رنگ دکمه منو در حالت تاریک', '#e2e8f0', 'style'),
-        'burger_bg' => Fields::color('پس‌زمینه دکمه منو', '#ffffff', 'style'),
-        'burger_bg_dark' => Fields::color('پس‌زمینه دکمه منو در حالت تاریک', '#0f172a', 'style'),
-    ],
+    $burgerFields,
     ['styles' => Fields::styles()]
 );
 
@@ -108,6 +115,7 @@ $verticalFields = Fields::merge(
         'indent' => Fields::number('تورفتگی هر سطح (px)', 14, 'style', 0, 60),
     ],
     $hoverFields,
+    $burgerFields,
     ['styles' => Fields::styles()]
 );
 
@@ -124,6 +132,7 @@ $megaFields = Fields::merge(
     ],
     $panelFields,
     $hoverFields,
+    $burgerFields,
     ['styles' => Fields::styles()]
 );
 
@@ -150,7 +159,7 @@ return [
         [
             'variant' => 'vertical-menu',
             'responsive' => 'auto',
-            'description' => 'منوی عمودی با زیرمنوهای آکاردئونی و تورفتگی نامحدود؛ برای ستون کناری یا زیرمنوی یک آیتم منو.',
+            'description' => 'منوی عمودی با زیرمنوهای آکاردئونی و تورفتگی نامحدود؛ در موبایل خودکار به دکمه و کشوی کناری تبدیل میشود.',
         ]
     ),
     'mega-menu' => ComponentBlueprint::make(
@@ -162,7 +171,7 @@ return [
         [
             'variant' => 'mega-menu',
             'responsive' => 'auto',
-            'description' => 'مگا منوی چندستونه مثل سایت؛ هر آیتم بالایی یک ستون میشود و زیرمجموعه‌هایش لینکهای همان ستون.',
+            'description' => 'مگا منوی چندستونه مثل سایت؛ هر آیتم بالایی یک ستون میشود و در موبایل خودکار به دکمه و کشوی کناری تبدیل میشود.',
         ]
     ),
 ];

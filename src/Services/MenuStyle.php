@@ -12,6 +12,11 @@ namespace Elearnac\PageBuilder\Services;
  *  - vertical accordion tree (standalone or hung under a bar item);
  *  - mega     multi-column block (standalone or hung under a bar item).
  *
+ * STANDALONE rules: a submenu that is NOT hung under a bar item folds into
+ * its own burger + drawer on a phone too — otherwise it renders inline in
+ * the middle of a phone page. A submenu that IS hung under a bar item never
+ * gets one: the bar that opened it already owns the drawer.
+ *
  * Colour settings always come in a light/dark pair: the second half of the
  * pair is emitted under `.dark`, so one menu stays readable in both themes.
  */
@@ -21,9 +26,6 @@ final class MenuStyle
     public const HOVER_STYLES = ['background', 'underline', 'pill', 'color'];
 
     public const VARIANTS = ['bar', 'vertical', 'mega'];
-
-    /** Below this width the horizontal menu folds into a drawer. */
-    public const MOBILE_QUERY = 'max-width:767px';
 
     /**
      * Open/close animation presets. `null` (the «none» preset) means no
@@ -40,7 +42,14 @@ final class MenuStyle
         'none' => null,
     ];
 
-    public function css(string $scope, array $settings, string $variant): string
+    /**
+     * @param  bool  $hosted  The element hangs inside a bar's panel on this
+     *                        page. A hosted submenu never folds into its own
+     *                        drawer — the bar that owns it already has one,
+     *                        and a second fixed panel inside it would cover
+     *                        the very menu that opened it.
+     */
+    public function css(string $scope, array $settings, string $variant, bool $hosted = false): string
     {
         $variant = in_array($variant, self::VARIANTS, true) ? $variant : 'bar';
         $hoverStyle = in_array($settings['hover_style'] ?? '', self::HOVER_STYLES, true)
@@ -60,17 +69,34 @@ final class MenuStyle
         if ($variant === 'bar') {
             $rules[] = $this->panelRules($scope);
             $rules[] = $this->barRules($scope, $settings);
-            $rules[] = $this->burgerRules($scope);
-            $rules[] = $this->drawerRules($scope);
+            $rules[] = $this->drawer($scope, '.pb-menu-bar-list', 'bar');
             $rules[] = $this->animationRules($scope, $settings);
         } elseif ($variant === 'vertical') {
             $rules[] = $this->verticalRules($scope);
             $rules[] = $this->animationRules($scope, $settings);
+            if (! $hosted) {
+                $rules[] = $this->drawer($scope, '.pb-menu-list', 'vertical');
+            }
         } else {
             $rules[] = $this->megaRules($scope, $settings);
+            if (! $hosted) {
+                $rules[] = $this->drawer($scope, '.pb-mega-cols', 'mega', MenuDrawerStyle::megaColumns($scope));
+            }
+            // Hung under a bar item the host panel already paints the card,
+            // so the skin hands itself back — deliberately the last rule.
+            $rules[] = $this->megaHandBack($scope);
         }
 
         return implode("\n", $rules);
+    }
+
+    /**
+     * The burger + fixed drawer, skipped entirely for a hosted submenu: the
+     * bar that opened it already owns one.
+     */
+    private function drawer(string $scope, string $content, string $variant, string $extra = ''): string
+    {
+        return MenuDrawerStyle::rules($scope, $content, MenuDrawerStyle::flushFor($variant), $extra);
     }
 
     /**
@@ -229,48 +255,6 @@ final class MenuStyle
             .'.dark '.$scope.' .pb-mega-heading{color:var(--pbm-heading-color-dark)}';
     }
 
-    private function burgerRules(string $scope): string
-    {
-        // The backdrop carries no default display: x-cloak hides it before
-        // Alpine boots and x-show owns it from then on.
-        return $scope.' .pb-menu-burger{display:none;align-items:center;gap:8px;padding:10px 16px;'
-            .'border:1px solid var(--pbm-panel-border);border-radius:var(--pbm-radius);'
-            .'background:var(--pbm-burger-bg);color:var(--pbm-burger-color);font-size:var(--pbm-font);cursor:pointer}'
-            .'.dark '.$scope.' .pb-menu-burger{background:var(--pbm-burger-bg-dark);color:var(--pbm-burger-color-dark);'
-                .'border-color:var(--pbm-panel-border-dark)}'
-            .$scope.' .pb-menu-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:55}';
-    }
-
-    /**
-     * Under 768px the horizontal list becomes a fixed drawer. The transform
-     * is decided by three rules of equal specificity, so their order is
-     * load-bearing: base → RTL mirror → open state → builder edit mode.
-     */
-    private function drawerRules(string $scope): string
-    {
-        $flush = 'position:static;inset-block:auto;width:auto;flex-direction:row;flex-wrap:wrap;'
-            .'align-items:center;gap:var(--pbm-gap);padding:0;overflow:visible;background:transparent;'
-            .'box-shadow:none;transform:none;transition:none';
-
-        return '@media('.self::MOBILE_QUERY.'){'
-            .$scope.' .pb-menu-burger{display:flex}'
-            .$scope.' .pb-menu-bar-list{position:fixed;inset-block:0;inset-inline-start:0;width:var(--pbm-drawer-w);'
-                .'flex-direction:column;align-items:stretch;gap:2px;padding:14px;overflow-y:auto;'
-                .'background:var(--pbm-panel-bg);box-shadow:0 0 40px rgba(15,23,42,.25);'
-                .'transform:translateX(-100%);transition:transform .25s ease;z-index:60}'
-            .'.dark '.$scope.' .pb-menu-bar-list{background:var(--pbm-panel-bg-dark)}'
-            .'[dir="rtl"] '.$scope.' .pb-menu-bar-list{transform:translateX(100%)}'
-            .$scope.' .pb-menu-bar-list.pb-menu-is-open{transform:none}'
-            .$scope.' .pb-menu-node{width:100%}'
-            .$scope.' .pb-menu-panel{position:static;box-shadow:none;margin-top:4px}'
-            // The builder always previews the desktop row, whatever its width.
-            .$scope.'.pb-menu-edit .pb-menu-bar-list{'.$flush.'}'
-            .$scope.'.pb-menu-edit .pb-menu-node{width:auto}'
-            .$scope.'.pb-menu-edit .pb-menu-panel{position:absolute;box-shadow:0 18px 40px rgba(15,23,42,.16);margin-top:0}'
-            .$scope.'.pb-menu-edit .pb-menu-burger,.pb-menu-edit .pb-menu-backdrop{display:none!important}'
-            .'}';
-    }
-
     private function verticalRules(string $scope): string
     {
         return $scope.' .pb-menu-list{gap:var(--pbm-gap);list-style:none;margin:0;padding:0;'
@@ -290,8 +274,8 @@ final class MenuStyle
             : '';
 
         // Standalone, the mega is its own card (light + dark). Hung under a
-        // bar item the host panel already paints it, so the last rule — the
-        // most specific one, deliberately last — hands the skin back.
+        // bar item the host panel already paints it, so the hand-back rule
+        // (emitted last by css()) hands the skin back.
         return $scope.'{background:var(--pbm-panel-bg);border:1px solid var(--pbm-panel-border);'
                 .'border-radius:var(--pbm-panel-radius);padding:var(--pbm-panel-pad)}'
             .'.dark '.$scope.'{background:var(--pbm-panel-bg-dark);border-color:var(--pbm-panel-border-dark)}'
@@ -301,8 +285,16 @@ final class MenuStyle
             .$fixed
             .$scope.' .pb-mega-heading{font-weight:700;color:var(--pbm-heading-color);font-size:var(--pbm-heading-size)}'
             .'.dark '.$scope.' .pb-mega-heading{color:var(--pbm-heading-color-dark)}'
-            .$scope.' .pb-menu-item{white-space:normal}'
-            .'.pb-menu-panel '.$scope.'{background:transparent;border:0;padding:0}';
+            .$scope.' .pb-menu-item{white-space:normal}';
+    }
+
+    /**
+     * The most specific rule of the mega skin, and deliberately the last one
+     * in the stylesheet: under a bar's panel the host already paints it.
+     */
+    private function megaHandBack(string $scope): string
+    {
+        return '.pb-menu-panel '.$scope.'{background:transparent;border:0;padding:0}';
     }
 
     /**

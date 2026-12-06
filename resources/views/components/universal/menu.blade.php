@@ -97,13 +97,22 @@
                             @elseif ($editable)
                                 <p class="pb-menu-hint">زیرمنوی این آیتم: «{{ $childLabel }}» — فرزندان این المان در پایین صفحه ویرایش میشوند.</p>
                             @else
-                                @livewire('page-builder.component.'.$child['type'], app(\Elearnac\PageBuilder\ComponentRegistry::class)->mountProps($child['type'], [
-                                    'settings' => $child['settings'],
-                                    'children' => $child['children'] ?? [],
-                                    'editable' => false,
-                                    'path' => $childrenPath.'.'.$childIndex,
-                                    'device' => $device ?? 'desktop',
-                                ]), key($childrenPath.'.'.$childIndex.'-'.$child['type']))
+                                @php
+                                    // Only a menu submenu knows what `hosted` means, so only it
+                                    // receives the flag — every other element type would reject
+                                    // an unknown mount argument.
+                                    $mountProps = app(\Elearnac\PageBuilder\ComponentRegistry::class)->mountProps($child['type'], [
+                                        'settings' => $child['settings'],
+                                        'children' => $child['children'] ?? [],
+                                        'editable' => false,
+                                        'path' => $childrenPath.'.'.$childIndex,
+                                        'device' => $device ?? 'desktop',
+                                    ]);
+                                    if (in_array($child['type'], ['mega-menu', 'vertical-menu'], true)) {
+                                        $mountProps['hosted'] = true;
+                                    }
+                                @endphp
+                                @livewire('page-builder.component.'.$child['type'], $mountProps, key($childrenPath.'.'.$childIndex.'-'.$child['type']))
                             @endif
                         </div>
                     @endif
