@@ -20,12 +20,6 @@ final class MenuItems
     public const SUBMENU_TYPES = ['vertical-menu', 'mega-menu'];
 
     /**
-     * URL schemes a menu link may use. Anything else (javascript:, data:…)
-     * collapses to '#', so a pasted link can never become an XSS vector.
-     */
-    private const SAFE_URL_PREFIXES = ['/', '#', 'http://', 'https://', 'mailto:', 'tel:'];
-
-    /**
      * @return array<int, array{label: string, url: string, icon: string, depth: int, submenu: int|null}>
      */
     public static function normalize(array $items): array
@@ -174,18 +168,6 @@ final class MenuItems
 
     private static function safeUrl(string $url): string
     {
-        $url = trim($url);
-        if ($url === '') {
-            return '#';
-        }
-
-        $lower = strtolower($url);
-        foreach (self::SAFE_URL_PREFIXES as $prefix) {
-            if (str_starts_with($lower, $prefix)) {
-                return $url;
-            }
-        }
-
-        return '#';
+        return SafeUrl::sanitize($url);
     }
 }

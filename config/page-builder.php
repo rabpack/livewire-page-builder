@@ -150,6 +150,7 @@ return [
         require __DIR__.'/components/accordion.php',
         require __DIR__.'/components/rating.php',
         require __DIR__.'/components/counter.php',
+        require __DIR__.'/components/social.php',
     ),
 
     'icons' => require __DIR__.'/icons.php',
