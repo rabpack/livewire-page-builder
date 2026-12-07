@@ -149,6 +149,7 @@ return [
         require __DIR__.'/components/menu.php',
         require __DIR__.'/components/accordion.php',
         require __DIR__.'/components/rating.php',
+        require __DIR__.'/components/counter.php',
     ),
 
     'icons' => require __DIR__.'/icons.php',
