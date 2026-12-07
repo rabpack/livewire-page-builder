@@ -34,6 +34,6 @@
         @if ($scopedCss !== '')
             <style data-pb-code-style>{!! $scopedCss !!}</style>
         @endif
-        {!! $code->cleanHtml($html) !!}
+        {!! $code->sanitizeHtml($html) !!}
     @endif
 </div>
