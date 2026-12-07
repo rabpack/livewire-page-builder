@@ -30,6 +30,7 @@ use Elearnac\PageBuilder\Support\MenuItems;
 use Elearnac\PageBuilder\Support\PageWidth;
 use Elearnac\PageBuilder\Support\SliderCardElements;
 use Elearnac\PageBuilder\Support\SliderCardPresets;
+use Elearnac\PageBuilder\Support\TableData;
 use Elearnac\PageBuilder\Support\TailwindCatalog;
 
 #[Layout('page-builder::layouts.builder')]
@@ -308,6 +309,7 @@ class Builder extends Component
     {
         $this->coerceNumericAppearance($name, $value);
         $this->normalizeDocumentSetting($name);
+        $this->normalizeTableData($name);
         $this->savedAt = null;
         $this->syncChangedGrid($name);
 
@@ -1141,6 +1143,62 @@ class Builder extends Component
         unset($images[$index]);
         $this->tree()->setValue($this->document, $target['path'], array_values($images));
         $this->persistPage();
+    }
+
+    /**
+     * جدول — every button of the table editor (add/remove/move a column or a
+     * row) funnels through here. The list math lives in `TableData`; this only
+     * owns the document write, so history and persistence stay in one place.
+     */
+    public function tableAction(string $action, int $index = 0): void
+    {
+        $path = $this->selectedTablePath();
+
+        if ($path === null) {
+            return;
+        }
+
+        $key = $path.'.settings.'.TableData::KEY;
+        $before = (array) $this->tree()->value($this->document, $key, []);
+        $after = TableData::apply($before, $action, $index);
+
+        if ($after === $before) {
+            return;
+        }
+
+        $this->pushHistory();
+        $this->tree()->setValue($this->document, $key, $after);
+        $this->persistPage();
+    }
+
+    /**
+     * The sidebar binds every column title and every cell by index, so a
+     * request that still carries an index from before a column was removed
+     * would otherwise append a phantom cell and break the grid.
+     */
+    private function normalizeTableData(string $name): void
+    {
+        if (preg_match('/^document\.(.+?)\.settings\.'.TableData::KEY.'(?:\.|$)/', $name, $matches) !== 1) {
+            return;
+        }
+
+        $key = $matches[1].'.settings.'.TableData::KEY;
+        $current = $this->tree()->value($this->document, $key, []);
+        $normalized = TableData::normalize($current);
+
+        if ($normalized !== $current) {
+            $this->tree()->setValue($this->document, $key, $normalized);
+        }
+    }
+
+    private function selectedTablePath(): ?string
+    {
+        if ($this->selected === null
+            || $this->tree()->value($this->document, $this->selected.'.type') !== TableData::TYPE) {
+            return null;
+        }
+
+        return $this->selected;
     }
 
     public function addRepeaterItem(string $key): void

@@ -162,6 +162,10 @@
             @include('page-builder::builder.partials.menu-items-field', ['settingsPath' => $fieldPath])
             @break
 
+        @case('table_data')
+            @include('page-builder::builder.partials.table-data-field', ['settingsPath' => $fieldPath])
+            @break
+
         @case('interactions')
             @include('page-builder::builder.partials.interactions-field', ['settingsPath' => $fieldPath])
             @break

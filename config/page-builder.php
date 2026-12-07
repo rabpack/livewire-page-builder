@@ -151,6 +151,7 @@ return [
         require __DIR__.'/components/rating.php',
         require __DIR__.'/components/counter.php',
         require __DIR__.'/components/social.php',
+        require __DIR__.'/components/table.php',
     ),
 
     'icons' => require __DIR__.'/icons.php',
