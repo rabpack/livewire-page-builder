@@ -105,7 +105,17 @@
             @break
 
         @case('textarea')
-            <textarea rows="3" wire:model.live.debounce.300ms="{{ $fieldPath }}" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs outline-none focus:border-brand-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"></textarea>
+            @if ($field['mono'] ?? false)
+                {{-- Code boxes: LTR + left aligned, enlargeable, with the
+                     Persian suggestion picker (see code-textarea.blade). --}}
+                @include('page-builder::builder.partials.code-textarea', [
+                    'field' => $field,
+                    'fieldPath' => $fieldPath,
+                    'key' => $key,
+                ])
+            @else
+                <textarea rows="{{ $field['rows'] ?? 3 }}" wire:model.live.debounce.300ms="{{ $fieldPath }}" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs outline-none focus:border-brand-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"></textarea>
+            @endif
             @break
 
         @case('editor')

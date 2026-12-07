@@ -152,7 +152,22 @@ return [
         require __DIR__.'/components/counter.php',
         require __DIR__.'/components/social.php',
         require __DIR__.'/components/table.php',
+        require __DIR__.'/components/code.php',
     ),
+
+    /*
+    | The «کد سفارشی» element lets the owner type Tailwind classes that the
+    | compiled build cannot know about (they only exist in the document), so
+    | it ships the Tailwind browser runtime — configured to follow the site's
+    | `.dark` class and never to reset the site's own styles.
+    */
+    'code_element' => [
+        'tailwind_cdn' => 'https://cdn.tailwindcss.com',
+        'tailwind_config' => [
+            'darkMode' => 'class',
+            'corePlugins' => ['preflight' => false],
+        ],
+    ],
 
     'icons' => require __DIR__.'/icons.php',
 
