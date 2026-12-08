@@ -27,8 +27,11 @@ final class AssetStorage
 
     public const KIND_AUDIO = 'audio';
 
+    /** One picker that accepts a picture or a clip (the story element). */
+    public const KIND_MEDIA = 'media';
+
     /** Every kind a stored path may belong to. */
-    private const KINDS = [self::KIND_VIDEO, self::KIND_IMAGE, self::KIND_SUBTITLE, self::KIND_AUDIO];
+    private const KINDS = [self::KIND_VIDEO, self::KIND_IMAGE, self::KIND_SUBTITLE, self::KIND_AUDIO, self::KIND_MEDIA];
 
     public function rules(string $kind): array
     {
@@ -214,6 +217,12 @@ final class AssetStorage
                 'extensions' => ['mp3', 'm4a', 'aac', 'ogg', 'oga', 'opus', 'wav', 'flac', 'webm'],
                 'mimes' => ['mp3', 'm4a', 'aac', 'ogg', 'oga', 'opus', 'wav', 'flac', 'webm', 'mp4'],
                 'max_kb' => 204800,
+            ],
+            self::KIND_MEDIA => [
+                'directory' => 'page-builder/stories',
+                'extensions' => ['jpg', 'jpeg', 'png', 'webp', 'gif', 'mp4', 'webm', 'ogv', 'm4v', 'mov'],
+                'mimes' => ['jpg', 'jpeg', 'png', 'webp', 'gif', 'mp4', 'webm', 'ogv', 'm4v', 'mov'],
+                'max_kb' => 512000,
             ],
         ];
 

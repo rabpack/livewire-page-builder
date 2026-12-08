@@ -66,6 +66,13 @@ return [
             'mimes' => ['mp3', 'm4a', 'aac', 'ogg', 'oga', 'opus', 'wav', 'flac', 'webm', 'mp4'],
             'max_kb' => 204800,
         ],
+        // The story element takes a picture or a clip in one picker.
+        'media' => [
+            'directory' => 'page-builder/stories',
+            'extensions' => ['jpg', 'jpeg', 'png', 'webp', 'gif', 'mp4', 'webm', 'ogv', 'm4v', 'mov'],
+            'mimes' => ['jpg', 'jpeg', 'png', 'webp', 'gif', 'mp4', 'webm', 'ogv', 'm4v', 'mov'],
+            'max_kb' => 512000,
+        ],
     ],
     'file_manager' => [
         'component' => 'file::file-manager.file-manager',
@@ -153,6 +160,7 @@ return [
         require __DIR__.'/components/social.php',
         require __DIR__.'/components/table.php',
         require __DIR__.'/components/code.php',
+        require __DIR__.'/components/story.php',
     ),
 
     /*

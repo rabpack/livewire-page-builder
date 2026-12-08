@@ -60,6 +60,11 @@
                 </div>
             @elseif ($kind === \Elearnac\PageBuilder\Services\AssetStorage::KIND_AUDIO)
                 <audio src="{{ $url }}" controls preload="metadata" class="w-full bg-slate-950/5"></audio>
+            @elseif ($kind === \Elearnac\PageBuilder\Services\AssetStorage::KIND_MEDIA && preg_match('/\.(mp4|webm|ogv|m4v|mov)$/i', $url) === 1)
+                <video src="{{ $url }}" controls preload="metadata" playsinline
+                       class="max-h-40 w-full bg-black"></video>
+            @elseif ($kind === \Elearnac\PageBuilder\Services\AssetStorage::KIND_MEDIA)
+                <img src="{{ $url }}" alt="پیش‌نمایش فایل انتخابشده" class="max-h-40 w-full object-contain">
             @else
                 <video src="{{ $url }}" controls preload="metadata" playsinline
                        class="max-h-40 w-full bg-black"></video>
@@ -80,6 +85,7 @@
             \Elearnac\PageBuilder\Services\AssetStorage::KIND_IMAGE => 'انتخاب تصویر',
             \Elearnac\PageBuilder\Services\AssetStorage::KIND_SUBTITLE => 'انتخاب فایل زیرنویس از کامپیوتر',
             \Elearnac\PageBuilder\Services\AssetStorage::KIND_AUDIO => 'انتخاب فایل صوتی از کامپیوتر',
+            \Elearnac\PageBuilder\Services\AssetStorage::KIND_MEDIA => 'انتخاب تصویر یا ویدیو از کامپیوتر',
             default => 'انتخاب ویدیو از کامپیوتر',
         } }}</span>
         <input type="file" wire:model="upload" accept="{{ $accept }}" class="sr-only">

@@ -212,6 +212,11 @@
                     wire.call('deselect');
                     return;
                 }
+                // While a preview overlay is open (dropdown, date picker, story
+                // viewer) delete/backspace, arrows and duplicate must not touch
+                // the document. The modifier shortcuts above stay available.
+                if (document.querySelector('[data-pb-overlay="1"]')) return;
+
                 if (isEditing(event.target)) return;
 
                 const path = selectedPath();

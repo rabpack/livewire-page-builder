@@ -117,6 +117,7 @@ class UploadField extends Component
                 AssetStorage::KIND_IMAGE => 'image/*',
                 AssetStorage::KIND_SUBTITLE => '.vtt,text/vtt',
                 AssetStorage::KIND_AUDIO => 'audio/*',
+                AssetStorage::KIND_MEDIA => 'image/*,video/*',
                 default => 'video/*',
             },
         ]);
