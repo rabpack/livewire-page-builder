@@ -39,6 +39,7 @@
             @include('page-builder::components.partials.dynamic-slider-card', [
                 'blocks' => $children, 'item' => $item, 'path' => $childPath.'.children',
                 'pricing' => $pricing, 'editable' => $editable, 'spaLinks' => $spaLinks, 'device' => $device,
+                'badgeConfig' => $badgeConfig ?? null,
             ])
         </div>
     @elseif ($type === 'heading')
@@ -53,6 +54,7 @@
             <div class="{{ $classes }}" style="{{ $style }}" data-pb-path="{{ $childPath }}" {!! $editableAttributes !!}>
                 @include('page-builder::components.partials.dynamic-slider-price', [
                     'item' => $item, 'pricing' => $pricing, 'settings' => $settings,
+                    'badge' => $badgeConfig ?? null,
                 ])
             </div>
         @else

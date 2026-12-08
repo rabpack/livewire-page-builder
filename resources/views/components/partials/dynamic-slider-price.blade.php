@@ -19,10 +19,13 @@
                 <del class="text-xs opacity-60">{{ $money($prices['original']) }}</del>
             @endif
             <span class="font-extrabold">{{ $finalText }}</span>
-            @if ($hasDiscount && $prices['discount_percent'] > 0)
-                <span class="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-bold text-rose-600 dark:bg-rose-500/10 dark:text-rose-300">{{ $format($prices['discount_percent']) }}٪ تخفیف</span>
-            @endif
         </div>
+        {{-- همان برچسب مشترک کارتها؛ جای آن گوشهٔ کارت است، نه داخل متن قیمت. --}}
+        @include('page-builder::components.partials.discount-badge', [
+            'badge' => $badge ?? null,
+            'original' => $prices['original'],
+            'final' => $prices['final'],
+        ])
     @elseif ($role === 'original')
         <span>{{ $money($prices['original']) }}</span>
     @elseif ($role === 'discount_amount')

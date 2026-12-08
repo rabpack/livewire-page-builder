@@ -6,6 +6,10 @@
     $hint ??= 'المان را اینجا رها کنید';
     // A free-canvas zone may pass the point the dropped element should take.
     $position ??= null;
+    // A tab panel passes the panel index: the child stores it as its own
+    // `settings.tab`, which is what keeps it in that panel forever.
+    $tab ??= null;
+    $tabJson = $tab === null ? '' : ',tab:'.(int) $tab;
     $positionJson = is_array($position)
         ? e(json_encode([
             'unit' => (string) ($position['unit'] ?? '%'),
@@ -21,7 +25,7 @@
      ondragover="event.preventDefault();event.stopPropagation()"
      ondragenter="event.stopPropagation();event.currentTarget.classList.add('pb-drop-active')"
      ondragleave="event.stopPropagation();event.currentTarget.classList.remove('pb-drop-active')"
-     ondrop="event.preventDefault();event.stopPropagation();event.currentTarget.classList.remove('pb-drop-active');window.dispatchEvent(new CustomEvent('pb-drop',{detail:{type:event.dataTransfer.getData('text/plain'),index:{{ $index }},parent:'{{ $parent }}'@if ($positionJson !== ''),position:{{ $positionJson }}@endif}}))"
+     ondrop="event.preventDefault();event.stopPropagation();event.currentTarget.classList.remove('pb-drop-active');window.dispatchEvent(new CustomEvent('pb-drop',{detail:{type:event.dataTransfer.getData('text/plain'),index:{{ $index }},parent:'{{ $parent }}'@if ($positionJson !== ''),position:{{ $positionJson }}@endif{!! $tabJson !!}}))"
      @click="window.dispatchEvent(new CustomEvent('pb-open-add'))">
     @if ($edge)
         <i class="far fa-grip-lines-vertical text-[9px] text-brand-500 opacity-0 transition-opacity hover:opacity-100"></i>

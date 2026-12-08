@@ -8,6 +8,24 @@
     $heading = trim((string) ($settings['heading'] ?? ''));
     $headerArrows = $arrowsVisible && $arrowPosition === 'header';
     $sliderConfig = json_encode($swiper, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
+
+    // برچسب تخفیف: پیکربندیِ سطحِ اسلایدر که تک‌تک کارتها از آن میخوانند.
+    $badgeConfig = [
+        'show' => (bool) ($settings['badge_show'] ?? true),
+        'mode' => (string) ($settings['badge_mode'] ?? 'percent'),
+        'text' => (string) ($settings['badge_text'] ?? ''),
+        'currency' => trim((string) data_get($pricing, 'currency', 'تومان')),
+        'position' => (string) ($settings['badge_position'] ?? 'tr'),
+        'bg' => (string) ($settings['badge_bg'] ?? '#e11d48'),
+        'bg_dark' => (string) ($settings['badge_bg_dark'] ?? '#fb7185'),
+        'fg' => (string) ($settings['badge_fg'] ?? '#ffffff'),
+        'fg_dark' => (string) ($settings['badge_fg_dark'] ?? '#4c0519'),
+        'radius' => (int) ($settings['badge_radius'] ?? 999),
+        'font_size' => (int) ($settings['badge_font_size'] ?? 11),
+        'offset' => (int) ($settings['badge_offset'] ?? 10),
+        'shadow' => (bool) ($settings['badge_shadow'] ?? true),
+        'inset' => '0px',
+    ];
 @endphp
 <section id="{{ $sliderId }}"
          class="pb-dynamic-slider relative {{ $classes }}"
@@ -40,7 +58,7 @@
             <div class="swiper-wrapper">
                 @foreach ($items as $item)
                     <div class="swiper-slide">
-                        <article class="pb-dynamic-slider-card" @if ($swiper['parallax'] ?? false) data-swiper-parallax="-12%" @endif>
+                        <article class="pb-dynamic-slider-card relative" @if ($swiper['parallax'] ?? false) data-swiper-parallax="-12%" @endif>
                             @include('page-builder::components.partials.dynamic-slider-card', [
                                 'blocks' => $card,
                                 'item' => $item,
@@ -49,6 +67,7 @@
                                 'editable' => $editable,
                                 'spaLinks' => $spaLinks,
                                 'device' => $device,
+                                'badgeConfig' => $badgeConfig,
                             ])
                         </article>
                     </div>

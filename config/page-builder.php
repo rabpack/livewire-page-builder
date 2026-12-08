@@ -165,6 +165,11 @@ return [
         require __DIR__.'/components/ticker.php',
         require __DIR__.'/components/team.php',
         require __DIR__.'/components/logo-cloud.php',
+        require __DIR__.'/components/filter-tabs.php',
+        require __DIR__.'/components/sticky-section.php',
+        require __DIR__.'/components/back-to-top.php',
+        require __DIR__.'/components/floating-action.php',
+        require __DIR__.'/components/hotspot.php',
     ),
 
     /*

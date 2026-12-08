@@ -39,6 +39,22 @@ return [
                 'price_field' => 'price', 'discount_field' => 'discount', 'discount_type' => 'amount',
                 'price_representation' => 'base', 'currency' => 'تومان', 'free_label' => 'رایگان', 'decimals' => 0,
             ], 'section' => 'content', 'base_only' => true],
+
+            // ── برچسب تخفیف روی کارت ─────────────────────────────────────────
+            'badge_show' => ['type' => 'switch', 'label' => 'نمایش برچسب تخفیف روی کارت', 'default' => true, 'section' => 'content', 'base_only' => true],
+            'badge_mode' => $select('محتوای برچسب', ['percent' => 'درصد تخفیف', 'amount' => 'مبلغ تخفیف', 'text' => 'متن دلخواه'], 'percent'),
+            'badge_text' => ['type' => 'text', 'label' => 'متن برچسب', 'default' => 'فقط امروز', 'section' => 'content', 'base_only' => true, 'visible_when' => ['key' => 'badge_mode', 'value' => 'text']],
+            'badge_position' => $select('جایگاه برچسب', [
+                'tr' => 'بالا سمت راست', 'tl' => 'بالا سمت چپ', 'br' => 'پایین سمت راست', 'bl' => 'پایین سمت چپ',
+            ], 'tr', 'style'),
+            'badge_bg' => ['type' => 'color', 'label' => 'پس‌زمینه برچسب', 'default' => '#e11d48', 'section' => 'style', 'base_only' => true],
+            'badge_bg_dark' => ['type' => 'color', 'label' => 'پس‌زمینه برچسب (تیره)', 'default' => '#fb7185', 'section' => 'style', 'base_only' => true],
+            'badge_fg' => ['type' => 'color', 'label' => 'متن برچسب', 'default' => '#ffffff', 'section' => 'style', 'base_only' => true],
+            'badge_fg_dark' => ['type' => 'color', 'label' => 'متن برچسب (تیره)', 'default' => '#4c0519', 'section' => 'style', 'base_only' => true],
+            'badge_radius' => ['type' => 'number', 'label' => 'گردی گوشه برچسب (پیکسل)', 'default' => 999, 'min' => 0, 'max' => 999, 'section' => 'style', 'base_only' => true],
+            'badge_font_size' => ['type' => 'number', 'label' => 'اندازه فونت برچسب (پیکسل)', 'default' => 11, 'min' => 8, 'max' => 24, 'section' => 'style', 'base_only' => true],
+            'badge_offset' => ['type' => 'number', 'label' => 'فاصله برچسب از لبه کارت (پیکسل)', 'default' => 10, 'min' => 0, 'max' => 60, 'section' => 'style', 'base_only' => true],
+            'badge_shadow' => ['type' => 'switch', 'label' => 'سایه برچسب', 'default' => true, 'section' => 'style', 'base_only' => true],
             'swiper' => ['type' => 'swiper', 'label' => 'تنظیمات اسلایدر', 'default' => SwiperOptions::defaults(), 'section' => 'advanced', 'base_only' => true],
             'appearance' => ['type' => 'slider_appearance', 'label' => 'ظاهر کنترلها', 'default' => [
                 'height' => '', 'heading_gap' => 16, 'heading_align' => 'start',

@@ -744,7 +744,7 @@ class Builder extends Component
         return app(DocumentTree::class);
     }
 
-    public function dropBlock(string $type, int $index, string $parent = '', ?array $position = null): void
+    public function dropBlock(string $type, int $index, string $parent = '', ?array $position = null, ?int $tab = null): void
     {
         if ($this->sliderRootForCardPath($parent) !== null && ! str_starts_with($type, 'move:')) {
             $this->addSliderCardElement($type, $parent, $index);
@@ -765,7 +765,12 @@ class Builder extends Component
                 }
             }
 
-            $this->moveBlockTo($moving, $parent, $index);
+            $landed = $this->moveBlockTo($moving, $parent, $index);
+            // Only a move that actually landed in the panel may claim it, and
+            // it must be written to the NEW path — the old one is gone.
+            if ($tab !== null && $landed !== null) {
+                $this->tree()->setValue($this->document, $landed.'.settings.tab', $tab);
+            }
             return;
         }
 
@@ -773,6 +778,10 @@ class Builder extends Component
         $block = $this->makeBlock($type, $overrides);
         if (! $block) {
             return;
+        }
+
+        if ($tab !== null) {
+            $block['settings']['tab'] = $tab;
         }
 
         $this->adjustMenuSubmenus($parent, fn (array $items) => MenuSubmenuRefs::childInserted($items, $index));
@@ -1223,6 +1232,7 @@ class Builder extends Component
         $items = (array) $this->tree()->value($this->document, $path, []);
         $items[] = $item;
         $this->tree()->setValue($this->document, $path, $items);
+        $this->remapTabChildren($this->selected, $key);
         $this->persistPage();
     }
 
@@ -1235,7 +1245,49 @@ class Builder extends Component
         $items = (array) $this->tree()->value($this->document, $path, []);
         unset($items[$index]);
         $this->tree()->setValue($this->document, $path, array_values($items));
+        $this->remapTabChildren($this->selected, $key, $index);
         $this->persistPage();
+    }
+
+    /**
+     * A tab panel is addressed by index, and every child of a «تبهای
+     * دستهبندی» remembers that index in its own `settings.tab`. Removing a
+     * tab therefore has to move the children of the deleted panel onto the
+     * panel that takes its place, and clamp every index to the new count —
+     * otherwise content silently disappears from the page.
+     *
+     * @param  string  $key  the repeater field being edited (`tabs` for this
+     *                       element, anything else for every other widget)
+     * @param  int|null  $index  the removed row, null when a row was added
+     */
+    private function remapTabChildren(string $blockPath, string $key, ?int $removedIndex = null): void
+    {
+        if ($key !== 'tabs' || (string) $this->tree()->value($this->document, $blockPath.'.type') !== 'filter-tabs') {
+            return;
+        }
+
+        $count = count((array) $this->tree()->value($this->document, $blockPath.'.settings.tabs', []));
+        if ($count === 0) {
+            return;
+        }
+
+        foreach (array_keys((array) $this->tree()->value($this->document, $blockPath.'.children', [])) as $childIndex) {
+            $childPath = $blockPath.'.children.'.$childIndex;
+            $stored = (int) $this->tree()->value($this->document, $childPath.'.settings.tab', 0);
+            $tab = $stored;
+
+            if ($removedIndex !== null && $tab > $removedIndex) {
+                $tab--;
+            } elseif ($removedIndex !== null && $tab === $removedIndex) {
+                $tab = min($removedIndex, $count - 1);
+            }
+
+            $tab = max(0, min($tab, $count - 1));
+
+            if ($tab !== $stored) {
+                $this->tree()->setValue($this->document, $childPath.'.settings.tab', $tab);
+            }
+        }
     }
 
     /**
@@ -1951,27 +2003,32 @@ class Builder extends Component
         $this->persistPage();
     }
 
-    public function moveBlockTo(string $from, string $parent, int $index): void
+    /**
+     * @return string|null the path the block landed on, null when nothing moved
+     */
+    public function moveBlockTo(string $from, string $parent, int $index): ?string
     {
         $sourceCard = $this->sliderRootForCardPath($from);
         $targetCard = $this->sliderRootForCardPath($parent);
         if ($sourceCard !== $targetCard) {
-            return;
+            return null;
         }
         if ($sourceCard !== null && $parent !== $sourceCard.'.settings.card'
             && $this->tree()->value($this->document, $parent.'.type') !== 'container') {
-            return;
+            return null;
         }
 
         $this->adjustMenuSubmenusForMove($from, $parent, $index);
         $moved = $this->tree()->move($this->document, $from, $parent, $index);
         if ($moved === null) {
-            return;
+            return null;
         }
         $this->selected = $moved;
         $this->activeParent = $parent;
         $this->syncSelection();
         $this->persistPage();
+
+        return $moved;
     }
 
     public function toggleBlockVisibility(string $path): void

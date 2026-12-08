@@ -6,7 +6,7 @@
      data-page-builder-builder
      dir="rtl"
      x-data="{ panelTab: 'add', settingsTab: 'content', toolSearch: '', panelOpen: false, previewDark: false }"
-     @pb-drop.window="$wire.call('dropBlock', $event.detail.type, $event.detail.index, $event.detail.parent, $event.detail.position); panelTab='settings'; panelOpen=false"
+     @pb-drop.window="$wire.call('dropBlock', $event.detail.type, $event.detail.index, $event.detail.parent, $event.detail.position, $event.detail.tab ?? null); panelTab='settings'; panelOpen=false"
      @pb-free-move.window="$wire.call('moveCanvasChild', $event.detail.path, $event.detail.x, $event.detail.y, $event.detail.unit)"
      @pb-free-resize.window="$wire.call('resizeCanvasChild', $event.detail.path, $event.detail.width, $event.detail.height)"
      @pb-select.window="$wire.call('selectBlock', $event.detail.path); panelTab='settings'; settingsTab='content'; panelOpen=window.innerWidth < 640"

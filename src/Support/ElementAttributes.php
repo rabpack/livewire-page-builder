@@ -19,6 +19,17 @@ final class ElementAttributes
     public const INTERACTIONS_KEY = 'interactions';
 
     /**
+     * The category token a filter-tabs element matches on. It is the same
+     * selector-safe normalization as the id, because the tab reads it back
+     * through `[data-pb-category="…"]`.
+     *
+     * The setting key is deliberately NOT `category`: several elements (cards
+     * for one) already own a `category` field that means something else — the
+     * data-source category they load from.
+     */
+    public const CATEGORY_KEY = 'filter_category';
+
+    /**
      * A single, selector-safe token: whitespace would break both the anchor
      * target and the [id="…"] query the slider arrows bind through. The same
      * normalization is applied to the id an arrow points at, so an id pasted
@@ -38,6 +49,11 @@ final class ElementAttributes
     public static function id(array $settings): string
     {
         return self::normalizeId((string) ($settings[self::ID_KEY] ?? ''));
+    }
+
+    public static function category(array $settings): string
+    {
+        return self::normalizeId((string) ($settings[self::CATEGORY_KEY] ?? ''));
     }
 
     /**
@@ -121,8 +137,13 @@ final class ElementAttributes
     {
         $identity = self::of($settings);
         $interactions = self::interactions($settings);
+        $category = self::category($settings);
 
         $html = $identity['id'] !== '' ? ' id="'.e($identity['id']).'"' : '';
+
+        if ($category !== '') {
+            $html .= ' data-pb-category="'.e($category).'"';
+        }
 
         if ($interactions !== '') {
             $html .= ' data-pb-interactions="'.e($interactions).'"';

@@ -201,6 +201,15 @@ final class Fields
     }
 
     /**
+     * The category token that lets a filter-tabs element show and hide this
+     * element. Empty means "the tabs never touch it".
+     */
+    public static function category(): array
+    {
+        return ['type' => 'text', 'label' => 'دستهبندی (برای فیلتر تبها)', 'default' => '', 'section' => 'content', 'base_only' => true];
+    }
+
+    /**
      * The generic no-code interaction list every element carries: a trigger
      * (hover/click/focus) acting on another element (show/hide/toggle/…).
      */
