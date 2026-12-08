@@ -161,6 +161,10 @@ return [
         require __DIR__.'/components/table.php',
         require __DIR__.'/components/code.php',
         require __DIR__.'/components/story.php',
+        require __DIR__.'/components/countdown.php',
+        require __DIR__.'/components/ticker.php',
+        require __DIR__.'/components/team.php',
+        require __DIR__.'/components/logo-cloud.php',
     ),
 
     /*

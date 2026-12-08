@@ -2,8 +2,8 @@
 
 namespace Elearnac\PageBuilder\Services;
 
-use Carbon\Carbon;
 use Carbon\CarbonInterface;
+use Elearnac\PageBuilder\Support\JalaliDate;
 use Throwable;
 
 /**
@@ -211,27 +211,7 @@ final class SliderPromo
 
     private function moment(mixed $value): ?CarbonInterface
     {
-        $text = trim((string) $value);
-
-        if ($text === '') {
-            return null;
-        }
-
-        try {
-            // An ISO stamp is Gregorian and parsed directly; anything else is
-            // the Jalali «YYYY/MM/DD HH:mm» the builder's picker writes.
-            if (preg_match('/^\d{4}-\d{2}-\d{2}/', $text) === 1) {
-                return Carbon::parse($text);
-            }
-
-            if (class_exists(\Verta::class)) {
-                return \Verta::parse($text)->toCarbon();
-            }
-
-            return Carbon::parse($text);
-        } catch (Throwable) {
-            return null;
-        }
+        return JalaliDate::parse($value);
     }
 
     /** Page-builder uploads are stored as paths, not site file ids. */

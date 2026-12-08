@@ -3,6 +3,7 @@
 namespace Elearnac\PageBuilder\Services;
 
 use Illuminate\Support\Collection;
+use Throwable;
 
 final class DynamicData
 {
@@ -76,8 +77,8 @@ final class DynamicData
             // Manual (static) items already carry their own keys — preserve them.
             if (is_array($record) && ! ($record instanceof \ArrayAccess)) {
                 $item = $record;
-                $item['image'] = $this->resolveImage($item['image'] ?? null);
-                $item['instructor_image'] = $this->resolveImage($item['instructor_image'] ?? null);
+                $item['image'] = $this->imageUrl($item['image'] ?? null);
+                $item['instructor_image'] = $this->imageUrl($item['instructor_image'] ?? null);
             } else {
             $item = [
                 'title' => (string) data_get($record, data_get($definition, 'title', 'title'), ''),
@@ -88,8 +89,8 @@ final class DynamicData
                 'discount' => (string) data_get($record, data_get($definition, 'discount', 'discount'), ''),
                 'rating' => (int) data_get($record, data_get($definition, 'rating', 'rating'), 0),
                 'instructor' => (string) data_get($record, data_get($definition, 'instructor', 'teacher.name'), ''),
-                'instructor_image' => $this->resolveImage(data_get($record, data_get($definition, 'instructor_image', 'teacher.avatar_id'), null)),
-                'image' => $this->resolveImage(data_get($record, data_get($definition, 'image', ''), null)),
+                'instructor_image' => $this->imageUrl(data_get($record, data_get($definition, 'instructor_image', 'teacher.avatar_id'), null)),
+                'image' => $this->imageUrl(data_get($record, data_get($definition, 'image', ''), null)),
                 'duration' => (string) data_get($record, data_get($definition, 'duration', 'duration'), ''),
                 'url' => $this->url($record, $definition),
             ];
@@ -112,12 +113,29 @@ final class DynamicData
         })->filter(fn (array $item) => $item['title'] !== '' || $item['text'] !== '' || $item['image'] !== null || $item['instructor'] !== '' || $item['price'] !== '')->values();
     }
 
-    private function resolveImage(mixed $value): ?string
+    public function imageUrl(mixed $value): ?string
     {
         if (is_string($value) && $value !== '' && (str_starts_with($value, 'http') || str_starts_with($value, '/'))) {
             return $value;
         }
-        return $this->media->url($value);
+
+        $resolved = $this->media->url($value);
+        if ($resolved !== null) {
+            return $resolved;
+        }
+
+        // Page-builder uploads are stored as paths (`page-builder/images/…`),
+        // not site file ids — resolve them through the upload store, so a
+        // repeater image picked with the upload widget reaches the page.
+        if (! is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        try {
+            return app(AssetStorage::class)->url($value);
+        } catch (Throwable) {
+            return null;
+        }
     }
 
     private function url($record, array $definition): string
