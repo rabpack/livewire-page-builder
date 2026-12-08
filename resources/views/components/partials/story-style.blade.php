@@ -67,6 +67,14 @@ overflow:hidden;background:var(--pbst-ctlbg);display:block}
 .pbst-thumb img,.pbst-thumb video{width:100%;height:100%;object-fit:cover;display:block}
 .pbst-fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
 font-size:calc(var(--pbst-size) / 3);color:var(--pbst-ctlfg);background:var(--pbst-ctlbg)}
+/* The placeholder must step aside the moment the real media has loaded —
+   it is absolutely positioned, so it would otherwise cover the picture. */
+.pbst-thumb[data-pbst-loaded="1"] .pbst-fallback{display:none}
+/* Videos keep a translucent play badge over their first frame. */
+.pbst-play{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+pointer-events:none;border-radius:50%;color:#fff;font-size:calc(var(--pbst-size) / 4);
+background:rgba(15,23,42,.35);text-shadow:0 2px 8px rgba(0,0,0,.5)}
+.pbst-item[data-pbst-type="video"] .pbst-thumb[data-pbst-loaded="1"] .pbst-play{display:flex}
 .pbst-label{display:block;margin-top:8px;max-width:calc(var(--pbst-size) + var(--pbst-ringw) * 2);
 font-size:var(--pbst-labelsize);line-height:1.4;color:var(--pbst-text);text-align:center;
 overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

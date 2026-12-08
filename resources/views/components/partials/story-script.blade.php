@@ -359,8 +359,31 @@
 
     const roots = [];
 
+    /**
+     * The circle placeholder is absolutely positioned over the media, so it
+     * must step aside as soon as the real picture (or first video frame) has
+     * loaded — otherwise every circle shows the icon instead of the photo.
+     */
+    function wireThumbs(root) {
+        root.querySelectorAll('.pbst-thumb').forEach((thumb) => {
+            if (thumb.dataset.pbstWired === '1') return;
+            thumb.dataset.pbstWired = '1';
+            const media = thumb.querySelector('img, video');
+            if (!media) return;
+            const mark = () => thumb.setAttribute('data-pbst-loaded', '1');
+            if (media.tagName === 'IMG') {
+                if (media.complete && media.naturalWidth > 0) { mark(); return; }
+                media.addEventListener('load', mark, { once: true });
+            } else {
+                if (media.readyState >= 2) { mark(); return; }
+                media.addEventListener('loadeddata', mark, { once: true });
+            }
+        });
+    }
+
     function scan() {
         document.querySelectorAll('[data-pb-story]').forEach((root) => {
+            wireThumbs(root);
             if (root.__pbStory) return;
             const api = create(root);
             if (!api) return;

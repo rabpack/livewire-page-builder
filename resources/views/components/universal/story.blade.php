@@ -93,6 +93,7 @@
                                 <img src="{{ $item['src'] }}" alt="{{ $item['title'] !== '' ? $item['title'] : 'استوری '.($index + 1) }}" loading="lazy" data-pbst-img>
                             @else
                                 <video src="{{ $item['src'] }}" muted playsinline preload="metadata" data-pbst-clip></video>
+                                <span class="pbst-play" aria-hidden="true"><i class="fas fa-play"></i></span>
                             @endif
                         </span>
                     </span>
