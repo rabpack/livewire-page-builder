@@ -154,11 +154,14 @@
             <span class="pb-counter-icon pb-counter-icon-{{ $iconShape }}"><i class="{{ $icon }}" aria-hidden="true"></i></span>
         @endif
 
-        <span class="pb-counter-number" dir="{{ $digits === 'en' ? 'ltr' : 'rtl' }}">
+        {{-- جهت جمله از صفحه ارث می‌برد (پیشوند/پسوند به ترتیب زبان چیده می‌شوند)،
+             اما خودِ عدد همیشه LTR است — اعداد، ساعت و تاریخ از چپ به راست هستند. --}}
+        <span class="pb-counter-number">
             @if ($prefix !== '')
                 <span class="pb-counter-prefix">{{ $prefix }}</span>
             @endif
-            <span data-pb-counter-value
+            <span dir="ltr"
+                  data-pb-counter-value
                   data-from="{{ $from }}"
                   data-to="{{ $to }}"
                   {!! $timingAttributes !!}

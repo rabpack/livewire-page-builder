@@ -86,9 +86,20 @@
 
     $shape = $oneOf($setting('style'), ['boxes', 'inline', 'minimal'], 'boxes');
     $align = $oneOf($setting('align'), ['start', 'center', 'end'], 'center');
-    $justify = match ($align) {
-        'start' => 'flex-start',
-        'end' => 'flex-end',
+    /**
+     * Everything here is PHYSICAL, so the labels («به سمت راست» / «به سمت چپ»)
+     * keep meaning the same edge in an RTL page and in an LTR one alike:
+     * the row is forced `direction:ltr`, so `flex-end` is its RIGHT edge, and
+     * `text-align` is direction-independent for the title and the message.
+     */
+    $rowJustify = match ($align) {
+        'start' => 'flex-end',
+        'end' => 'flex-start',
+        default => 'center',
+    };
+    $textAlign = match ($align) {
+        'start' => 'right',
+        'end' => 'left',
         default => 'center',
     };
 
@@ -122,7 +133,8 @@
         '--cntd-gap:'.$gap.'px',
         '--cntd-radius:'.$radius.'px',
         '--cntd-bw:'.$borderWidth.'px',
-        '--cntd-justify:'.$justify,
+        '--cntd-row-justify:'.$rowJustify,
+        '--cntd-text-align:'.$textAlign,
     ]);
 
     $classes = trim('pb-countdown '.($classes ?? ''));
@@ -140,15 +152,21 @@
          @if ($expired) data-phase="expired" @endif
          style="{{ $style ?? '' }}{{ ($style ?? '') !== '' ? ';' : '' }}{{ $vars }};">
         <style>
-            .{{ $scope }}{box-sizing:border-box;padding:var(--cntd-pad);background:var(--cntd-bg);border-radius:var(--cntd-radius);text-align:var(--cntd-justify)}
+            .{{ $scope }}{box-sizing:border-box;padding:var(--cntd-pad);background:var(--cntd-bg);border-radius:var(--cntd-radius);text-align:var(--cntd-text-align)}
             .{{ $scope }} .pb-cntd-title{margin:0 0 var(--cntd-gap);font-size:calc(var(--cntd-digit-size) * .55);font-weight:700;line-height:1.6;color:var(--cntd-title)}
-            .{{ $scope }} .pb-cntd-row{display:flex;flex-wrap:wrap;align-items:stretch;justify-content:var(--cntd-justify);gap:var(--cntd-gap)}
+            /* direction:ltr → ترتیب چپ به راست همان ترتیب DOM است: روز، ساعت، دقیقه، ثانیه.
+               اعداد، ساعت و تاریخ همیشه LTR هستند؛ همان قرارداد شمارش معکوس تخفیف. */
+            .{{ $scope }} .pb-cntd-row{display:flex;flex-wrap:wrap;align-items:stretch;justify-content:var(--cntd-row-justify);gap:var(--cntd-gap);direction:ltr}
             .{{ $scope }} .pb-cntd-unit{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25em;box-sizing:border-box}
             .{{ $scope }}.pb-cntd--boxes .pb-cntd-unit{padding:var(--cntd-box-pad) calc(var(--cntd-box-pad) * 1.4);background:var(--cntd-box-bg);border:var(--cntd-bw) solid var(--cntd-box-border);border-radius:var(--cntd-radius)}
             .{{ $scope }} .pb-cntd-num{font-size:var(--cntd-digit-size);font-weight:800;line-height:1.2;color:var(--cntd-digit);font-variant-numeric:tabular-nums}
             .{{ $scope }} .pb-cntd-label{font-size:var(--cntd-label-size);line-height:1.5;color:var(--cntd-label)}
             .{{ $scope }} .pb-cntd-sep{align-self:center;font-size:var(--cntd-digit-size);font-weight:800;line-height:1;color:var(--cntd-accent);opacity:.7}
-            .{{ $scope }} .pb-cntd-expired{display:flex;align-items:center;justify-content:center;gap:.5em;margin:0;font-size:calc(var(--cntd-digit-size) * .7);font-weight:700;color:var(--cntd-expired)}
+            {{-- Not a flex row: alignment comes from the root's `text-align`, which is
+                 physical, so «مهلت گذشت» lands on the promised edge in any page direction
+                 — and the icon keeps its leading (right-hand) side in Persian. --}}
+            .{{ $scope }} .pb-cntd-expired{margin:0;font-size:calc(var(--cntd-digit-size) * .7);font-weight:700;color:var(--cntd-expired)}
+            .{{ $scope }} .pb-cntd-expired i{vertical-align:middle}
             .{{ $scope }} .pb-cntd-placeholder{margin:0;font-size:13px;line-height:1.8;color:var(--cntd-label)}
             .{{ $scope }}[data-phase="expired"] .pb-cntd-row,
             .{{ $scope }}[data-phase="expired"] .pb-cntd-title{display:none}
@@ -192,7 +210,8 @@
                         <span class="pb-cntd-sep" aria-hidden="true">:</span>
                     @endif
                     <span class="pb-cntd-unit" data-unit="{{ $index }}">
-                        <span class="pb-cntd-num" dir="{{ $digits === 'en' ? 'ltr' : 'rtl' }}">{{ $format($index, $values[$index]) }}</span>
+                        {{-- اعداد و زمان LTR هستند، فرقی نمیکند ارقام فارسی باشند یا لاتین. --}}
+                        <span class="pb-cntd-num" dir="ltr">{{ $format($index, $values[$index]) }}</span>
                         @if ($showLabels)
                             <span class="pb-cntd-label">{{ $labels[$index] }}</span>
                         @endif
