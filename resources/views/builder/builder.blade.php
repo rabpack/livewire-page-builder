@@ -15,7 +15,7 @@
      @pb-remove.window="$wire.call('removeBlock', $event.detail.path)"
      @pb-inline.window="$wire.call('updateInlineValue', $event.detail.path, $event.detail.key, $event.detail.value)"
      @pb-layer-drop.window="$wire.call('moveLayer', $event.detail.from, $event.detail.to, $event.detail.place)"
-     @pb-open-add.window="panelTab='add'; panelOpen=true"
+     @pb-open-add.window="panelTab='add'; panelOpen=true; ($event.detail || {}).path && $wire.call('setAddTarget', $event.detail.path, $event.detail.tab ?? null)"
      @pb-preview-dark.window="previewDark = $event.detail.dark">
 
     {{-- The preview's own site header is `sticky z-50`, so the overlay and the

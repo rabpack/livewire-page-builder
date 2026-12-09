@@ -11,11 +11,14 @@
     // drag reads the same numbers from the data attributes.
     $canvasStyle = $canvasStyle ?? '';
     $canvasPosition = $canvasPosition ?? null;
-    $inlineRevision = md5(json_encode([
-        data_get($block, 'settings.title'), data_get($block, 'settings.subtitle'),
-        data_get($block, 'settings.body'), data_get($block, 'settings.label'),
-    ]));
-    $styleSignature = md5(json_encode((array) data_get($block, 'settings.styles', [])));
+    // Livewire re-uses the DOM the client already has for a child component
+    // whose key did not change — it never re-renders it with the new props.
+    // The key therefore has to describe the WHOLE subtree: the element's own
+    // settings plus every child below it. That way adding, removing, moving or
+    // editing anything inside this element rebuilds exactly this element (and
+    // nothing else on the page), which is what keeps a container such as the
+    // tab panels showing the block that was just dropped into it.
+    $contentSignature = md5(json_encode($block, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE));
     // Structural widgets (row/column) carry their grid classes on the frame:
     // the frame is the actual grid item of the parent row.
     $structural = \Elearnac\PageBuilder\Support\StructuralClasses::itemClasses((string) $block['type'], (array) ($block['settings'] ?? []));
@@ -74,6 +77,10 @@
         <button type="button" title="کپی المان" onclick="event.stopPropagation();window.dispatchEvent(new CustomEvent('pb-duplicate',{detail:{path:'{{ $path }}'}}))"><i class="far fa-copy"></i></button>
         <button type="button" title="حذف المان" class="pb-block-delete" onclick="event.stopPropagation();window.dispatchEvent(new CustomEvent('pb-remove',{detail:{path:'{{ $path }}'}}))"><i class="far fa-trash-alt"></i></button>
     </div>
+    {{-- The key below is the subtree signature computed above. It must NOT hold
+         a save counter: that changed on every keystroke and rebuilt the whole
+         preview (every child remounted, every image reloaded), which the owner
+         felt as the page refreshing itself on each change. --}}
     @livewire('page-builder.component.'.$block['type'], app(\Elearnac\PageBuilder\ComponentRegistry::class)->mountProps($block['type'], [
         'settings' => array_merge((array) ($block['settings'] ?? []), ['page_id' => $pageId ?? null]),
         'children' => $block['children'] ?? [],
@@ -81,6 +88,5 @@
         'path' => $path,
         'selectedPath' => $selected,
         'device' => $device,
-        'previewVersion' => $previewVersion,
-    ]), key('pb-'.$path.'-'.$block['type'].'-'.$previewVersion.'-'.$inlineRevision.'-'.$styleSignature))
+    ]), key('pb-'.$path.'-'.$block['type'].'-'.$contentSignature))
 </div>

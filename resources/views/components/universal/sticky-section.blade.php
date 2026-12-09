@@ -58,6 +58,11 @@
              است که چسبیدن معنا پیدا میکند. کلاس سفارشی و شناسهٔ کاربر روی قاب
              میماند، چون قاب همچنان جعبهٔ خودش را دارد. --}}
         .pb-block[data-pb-path="{{ $path }}"]{position:sticky;top:{{ $top }}px;z-index:{{ $zIndex }}}
+        {{-- چسبیدن داخل محیط ویرایشگر باید خاموش باشد: یک بخش چسبان در پیش‌نمایش
+             روی المان‌های پایین‌تر می‌نشیند و کلیک‌ها را می‌گیرد؛ برای همین صاحب
+             کار می‌دید تنظیمات به‌جای المان انتخابی، روی همین بخش باز می‌شود.
+             صفحهٔ منتشرشده حالت واقعی را نگه می‌دارد. --}}
+        [data-page-builder-preview] .pb-block[data-pb-path="{{ $path }}"]{position:static;z-index:auto}
         @unless ($enabled)
             .pb-block[data-pb-path="{{ $path }}"]{position:static;z-index:auto}
         @endunless

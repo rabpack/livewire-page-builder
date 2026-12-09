@@ -25,8 +25,12 @@
      ondragover="event.preventDefault();event.stopPropagation()"
      ondragenter="event.stopPropagation();event.currentTarget.classList.add('pb-drop-active')"
      ondragleave="event.stopPropagation();event.currentTarget.classList.remove('pb-drop-active')"
-     ondrop="event.preventDefault();event.stopPropagation();event.currentTarget.classList.remove('pb-drop-active');window.dispatchEvent(new CustomEvent('pb-drop',{detail:{type:event.dataTransfer.getData('text/plain'),index:{{ $index }},parent:'{{ $parent }}'@if ($positionJson !== ''),position:{{ $positionJson }}@endif{!! $tabJson !!}}))"
-     @click="window.dispatchEvent(new CustomEvent('pb-open-add'))">
+     ondrop="event.preventDefault();event.stopPropagation();event.currentTarget.classList.remove('pb-drop-active');window.dispatchEvent(new CustomEvent('pb-drop',{detail:{type:event.dataTransfer.getData('text/plain'),index:{{ $index }},parent:'{{ $parent }}'@if ($positionJson !== ''),position:{{ $positionJson }}@endif{!! $tabJson !!}}}))"
+     {{-- Inside a tab panel the click must not reach the frame's own select
+         handler: that would flip the sidebar back to the settings tab and
+         close the palette we just opened. Any other drop zone keeps bubbling,
+         so clicking an empty column still selects that column. --}}
+     @click="{{ $tab !== null ? 'event.stopPropagation();' : '' }}window.dispatchEvent(new CustomEvent('pb-open-add',{detail:{path:'{{ $parent }}',tab:{{ $tab === null ? 'null' : (int) $tab }}}} ))">
     @if ($edge)
         <i class="far fa-grip-lines-vertical text-[9px] text-brand-500 opacity-0 transition-opacity hover:opacity-100"></i>
     @elseif ($compact)

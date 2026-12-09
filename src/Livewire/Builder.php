@@ -62,6 +62,13 @@ class Builder extends Component
     ];
     public ?string $selected = null;
     public string $activeParent = '';
+    /**
+     * Panel index chosen by clicking a filter-tab drop zone. It is paired with
+     * `activeTabPath` so a stale panel number can never land in another tabs
+     * element: the tab only applies while the add target is still that block.
+     */
+    public ?int $activeTab = null;
+    public string $activeTabPath = '';
     public string $fileKey = 'images';
     public string $filePath = 'settings.images';
     public string $device = 'desktop';
@@ -416,7 +423,6 @@ class Builder extends Component
 
         $page->fill($attributes)->save();
         $this->savedAt = now()->format('H:i');
-        $this->previewVersion++;
     }
 
     private function authorizeUpdate(): void
@@ -1081,14 +1087,38 @@ class Builder extends Component
         $this->persistPage();
     }
 
-    public function setAddTarget(string $path): void
+    public function setAddTarget(string $path, ?int $tab = null): void
     {
         $this->activeParent = $this->tree()->get($this->document, $path) && $this->canHaveChildren((string) data_get($this->document, $path.'.type')) ? $path : '';
+        $this->activeTab = $this->activeParent === '' ? null : $tab;
+        $this->activeTabPath = $this->activeTab === null ? '' : $this->activeParent;
     }
 
     public function clearAddTarget(): void
     {
         $this->activeParent = '';
+        $this->activeTab = null;
+        $this->activeTabPath = '';
+    }
+
+    /**
+     * Stamp the panel a click-added block belongs to. Only the tabs element
+     * that owns the clicked drop zone qualifies, so a leftover panel number
+     * can never redirect an add somewhere else.
+     */
+    private function applyActiveTab(array $block, string $parent): array
+    {
+        if ($this->activeTab === null || $parent === '' || $parent !== $this->activeTabPath) {
+            return $block;
+        }
+
+        if ((string) data_get($this->document, $parent.'.type') !== 'filter-tabs') {
+            return $block;
+        }
+
+        $block['settings']['tab'] = $this->activeTab;
+
+        return $block;
     }
 
     public function canHaveChildren(string $type): bool
@@ -1803,6 +1833,8 @@ class Builder extends Component
         if (! $block) {
             return;
         }
+
+        $block = $this->applyActiveTab($block, (string) $parent);
 
         $this->selected = $this->tree()->insert($this->document, $parent, PHP_INT_MAX, $block);
         $this->activeParent = $this->canHaveChildren($type) ? $this->selected : $parent;
