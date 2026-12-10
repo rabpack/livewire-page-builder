@@ -55,7 +55,7 @@
                     @if (($item['meta'] ?? '') !== '')<span @if (($item['instructor'] ?? '') !== '') class="mx-1" @endif>{{ $item['meta'] }}</span>@endif
                 </p>
             @endif
-            @if ($show('show_text') && trim((string) ($item['short_text'] ?? ($item['text'] ?? ''))) !== '')
+            @if ($show('show_text') && trim((string) ($item['short_text'] ?: ($item['text'] ?? ''))) !== '')
                 <p class="pb-muted line-clamp-2 text-xs leading-5">{{ Str::limit(trim((string) ($item['short_text'] ?: $item['text'])), 110) }}</p>
             @endif
             @if ($show('show_price') && ($item['price'] ?? '') !== '' && $item['price'] !== '0')

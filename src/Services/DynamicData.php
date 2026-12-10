@@ -37,6 +37,12 @@ final class DynamicData
         }
 
         $category = data_get($settings, 'category_id');
+        if ($category === '' || $category === null) {
+            // The slider blueprint names this one-category filter `category_id`,
+            // the cards blueprint names it `category`. Both are the same control,
+            // so a card list must honour whichever name its own blueprint uses.
+            $category = data_get($settings, 'category');
+        }
         if ($category !== '' && $category !== null) {
             $relation = data_get($definition, 'category_relation');
             $categoryColumn = data_get($definition, 'category_key');
@@ -109,8 +115,25 @@ final class DynamicData
             $item['duration'] ??= '';
             $item['url'] ??= '#';
 
+            // Source rows often store rich HTML (course descriptions) while the
+            // cards render text escaped — reduce every text field to plain text.
+            foreach (['title', 'text', 'short_text', 'meta'] as $textField) {
+                $item[$textField] = $this->plainText($item[$textField]);
+            }
+
             return $item;
         })->filter(fn (array $item) => $item['title'] !== '' || $item['text'] !== '' || $item['image'] !== null || $item['instructor'] !== '' || $item['price'] !== '')->values();
+    }
+
+    /**
+     * Course/blog rows store rich HTML, but every card renders its text escaped
+     * — so tags would show up literally. Reduce a value to readable plain text.
+     */
+    private function plainText(mixed $value): string
+    {
+        $text = html_entity_decode(strip_tags((string) $value), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        return trim((string) preg_replace('/\s+/u', ' ', $text));
     }
 
     public function imageUrl(mixed $value): ?string
