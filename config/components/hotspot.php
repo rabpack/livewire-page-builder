@@ -4,7 +4,7 @@ use Elearnac\PageBuilder\Support\ComponentBlueprint;
 use Elearnac\PageBuilder\Support\Fields;
 
 /**
- * نقطه تعامل تصویر — a photo with tappable dots that open a small tooltip
+ * Image hotspot — a photo with tappable dots that open a small tooltip
  * (title / text / optional link). Every position is a percentage of the
  * image, so the element survives any crop and any screen.
  *
@@ -19,7 +19,7 @@ $hotspotPlacement = Fields::select('جای توضیح نقطه', [
 ], 'bottom', 'content');
 
 $fields = [
-    // ——— محتوا ———
+    // ——— content ———
     'image' => Fields::image('تصویر', []),
     'alt' => Fields::text('متن جایگزین تصویر (سئو)', '', 'content'),
     'hotspots' => Fields::repeater('نقطههای تعامل', [
@@ -34,7 +34,7 @@ $fields = [
     ], [], 'content'),
     'empty_message' => Fields::text('پیام وقتی تصویری انتخاب نشده', 'تصویر انتخاب نشده؛ از تنظیمات المان، تصویر را بارگذاری کنید.', 'content'),
 
-    // ——— شکل تصویر ———
+    // ——— image shape ———
     'aspect' => Fields::select('نسبت تصویر', [
         'auto' => 'مانند تصویر اصلی',
         '16/9' => '۱۶ به ۹',
@@ -55,7 +55,7 @@ $fields = [
     'shadow_color' => Fields::color('رنگ سایه تصویر', '#0f172a', 'style'),
     'shadow_color_dark' => Fields::color('رنگ سایه تصویر (تیره)', '#000000', 'style'),
 
-    // ——— نقطه ———
+    // ——— hotspot dot ———
     'dot_size' => Fields::number('اندازه نقطه (پیکسل)', 26, 'style', 12, 64),
     'dot_bg' => Fields::color('پس‌زمینه نقطه', '#18b7a5', 'style'),
     'dot_bg_dark' => Fields::color('پس‌زمینه نقطه (تیره)', '#22d3ee', 'style'),
@@ -65,7 +65,7 @@ $fields = [
     'pulse_color' => Fields::color('رنگ موج', '#18b7a5', 'style'),
     'pulse_color_dark' => Fields::color('رنگ موج (تیره)', '#22d3ee', 'style'),
 
-    // ——— توضیح (Tooltip) ———
+    // ——— hint (tooltip) ———
     'tooltip_bg' => Fields::color('پس‌زمینه توضیح', '#0f172a', 'style'),
     'tooltip_bg_dark' => Fields::color('پس‌زمینه توضیح (تیره)', '#f1f5f9', 'style'),
     'tooltip_fg' => Fields::color('متن توضیح', '#ffffff', 'style'),

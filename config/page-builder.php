@@ -120,7 +120,7 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Star Rating (امتیاز ستاره‌ای)
+    | Star Rating
     |
     | The rating element either shows a fixed value or lets a signed-in
     | visitor record their own score. The site declares, in these two keys,
@@ -131,7 +131,7 @@ return [
     |   `user_id`, `star_scorable_id`, `star_scorable_type` and `score`.
     |   Without it the element silently falls back to display mode.
     | - targets: config key => ['label' => Persian name, 'model' => FQCN].
-    |   The keys are what the owner picks in the «امتیاز برای چه چیزی» dropdown.
+    |   The keys are what the owner picks in the "what is this score for?" dropdown.
     |   The `page` target additionally falls back to the id of the page being
     |   rendered, so it needs no id typed by hand.
     |
@@ -173,7 +173,7 @@ return [
     ),
 
     /*
-    | The «کد سفارشی» element lets the owner type Tailwind classes that the
+    | The custom-code element lets the owner type Tailwind classes that the
     | compiled build cannot know about (they only exist in the document), so
     | it ships the Tailwind browser runtime — configured to follow the site's
     | `.dark` class and never to reset the site's own styles.

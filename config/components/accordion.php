@@ -4,7 +4,7 @@ use Elearnac\PageBuilder\Support\ComponentBlueprint;
 use Elearnac\PageBuilder\Support\Fields;
 
 /**
- * اکاردیون — a stack of collapsible panels.
+ * Accordion — a stack of collapsible panels.
  *
  * The content is a plain repeater (title + body), so a user builds an
  * accordion without any nesting. Everything visual lives next to it: header

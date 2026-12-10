@@ -18,7 +18,7 @@ $cardsFields = Fields::merge(
         'link_label' => Fields::text('متن دکمه مشاهده', 'مشاهده'),
         'empty_message' => Fields::text('پیام وقتی چیزی برای نمایش نیست', 'فعلاً موردی برای نمایش وجود ندارد.'),
 
-        // ── برچسب تخفیف روی کارت ─────────────────────────────────────────
+        // ── discount badge on the card ─────────────────────────────────────────
         'badge_show' => Fields::switch('نمایش برچسب تخفیف روی کارت', true),
         'badge_mode' => Fields::select('محتوای برچسب', [
             'percent' => 'درصد تخفیف',

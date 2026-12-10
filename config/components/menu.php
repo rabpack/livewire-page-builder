@@ -72,8 +72,8 @@ $animationField = $base(Fields::select('انیمیشن باز و بسته شدن
 ], 'fade', 'style'));
 
 /**
- * The phone trigger every menu shape folds into. A standalone «مگا منو» or
- * «منوی عمودی» becomes the same burger + drawer the bar already has, so it
+ * The phone trigger every menu shape folds into. A standalone "mega menu" or
+ * "vertical menu" becomes the same burger + drawer the bar already has, so it
  * needs the very same controls.
  */
 $burgerFields = [

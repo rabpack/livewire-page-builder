@@ -4,7 +4,7 @@ use Elearnac\PageBuilder\Support\ComponentBlueprint;
 use Elearnac\PageBuilder\Support\Fields;
 
 /**
- * بخش چسبان — a wrapper that keeps its content pinned to the top while the
+ * Sticky section — a wrapper that keeps its content pinned to the top while the
  * page scrolls. The element owns no content of its own: the header, the
  * filter bar or the action row the owner drops inside it is what sticks.
  *

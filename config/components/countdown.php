@@ -4,7 +4,7 @@ use Elearnac\PageBuilder\Support\ComponentBlueprint;
 use Elearnac\PageBuilder\Support\Fields;
 
 /**
- * شمارش معکوس — a standalone countdown to one date the admin picks.
+ * Countdown — a standalone countdown to one date the admin picks.
  *
  * The owner's four standing rules apply in full: every colour ships as a
  * light/dark pair, nothing is hardcoded (units, labels, digits, size, shape,
@@ -15,12 +15,12 @@ use Elearnac\PageBuilder\Support\Fields;
  * The deadline itself is a Jalali date field — the same picker the special
  * slider uses — resolved through JalaliDate so both elements parse dates the
  * same way. Unlike the promo countdown, this one has no phases to report to
- * the server: reaching zero only swaps in the «پایان رسید» message.
+ * the server: reaching zero only swaps in the "time is up" message.
  *
  * Layout follows the counter element: content group, shape group, colours.
  */
 $fields = [
-    // ——— محتوا ———
+    // ——— content ———
     'title' => Fields::text('عنوان بالای شمارش معکوس', 'زمان باقی‌مانده', 'content'),
     'show_title' => Fields::switch('نمایش عنوان', true, 'content'),
     'ends_at' => [
@@ -39,7 +39,7 @@ $fields = [
     'expired_text' => Fields::text('متن پس از پایان زمان', 'زمان به پایان رسید', 'content'),
     'pulse_seconds' => Fields::switch('چشمک زدن عدد ثانیه', true, 'content'),
 
-    // ——— شکل و اندازه ———
+    // ——— shape & size ———
     'style' => Fields::select('شکل نمایش', [
         'boxes' => 'کادرهای جداگانه',
         'inline' => 'در یک خط با جداکننده',
@@ -58,7 +58,7 @@ $fields = [
         'start' => 'به سمت راست', 'center' => 'وسط‌چین', 'end' => 'به سمت چپ',
     ], 'center', 'style'),
 
-    // ——— رنگها (همه جفت روشن/تیره) ———
+    // ——— colors (all light/dark pairs) ———
     'digit_color' => Fields::color('رنگ عدد', '#0f172a', 'style'),
     'digit_color_dark' => Fields::color('رنگ عدد (تیره)', '#f8fafc', 'style'),
     'label_color' => Fields::color('رنگ برچسب', '#64748b', 'style'),

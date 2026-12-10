@@ -4,7 +4,7 @@ use Elearnac\PageBuilder\Support\ComponentBlueprint;
 use Elearnac\PageBuilder\Support\Fields;
 
 /**
- * لوگو اعتماد — a grid of partner / client / certification logos, with an
+ * Logo cloud — a grid of partner / client / certification logos, with an
  * optional heading above it.
  *
  * The owner's four standing rules apply in full: every colour ships as a
@@ -18,7 +18,7 @@ use Elearnac\PageBuilder\Support\Fields;
  * Layout follows the counter element: content group, shape group, colours.
  */
 $fields = [
-    // ——— محتوا ———
+    // ——— content ———
     'heading' => Fields::text('عنوان بالای لوگوها', '', 'content'),
     'logos' => Fields::repeater('لوگوها', [
         'image' => [
@@ -33,7 +33,7 @@ $fields = [
     'link_new_tab' => Fields::switch('باز کردن لینک در پنجره جدید', true, 'content'),
     'empty_message' => Fields::text('پیام وقتی لوگویی اضافه نشده', 'هنوز لوگویی اضافه نکردهاید؛ از تنظیمات المان، لوگوها را بارگذاری کنید.', 'content'),
 
-    // ——— شکل و اندازه ———
+    // ——— shape & size ———
     'columns' => Fields::number('ستونهای دسکتاپ', 5, 'style', 1, 8),
     'columns_tablet' => Fields::number('ستونهای تبلت', 4, 'style', 1, 8),
     'columns_mobile' => Fields::number('ستونهای موبایل', 2, 'style', 1, 6),
@@ -47,7 +47,7 @@ $fields = [
         'start' => 'به سمت راست', 'center' => 'وسط‌چین', 'end' => 'به سمت چپ',
     ], 'center', 'style'),
 
-    // ——— رنگها (همه جفت روشن/تیره) ———
+    // ——— colors (all light/dark pairs) ———
     'background' => Fields::color('پس‌زمینه المان', '', 'style'),
     'background_dark' => Fields::color('پس‌زمینه المان (تیره)', '', 'style'),
     'heading_color' => Fields::color('رنگ عنوان', '#334155', 'style'),

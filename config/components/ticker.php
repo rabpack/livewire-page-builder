@@ -4,7 +4,7 @@ use Elearnac\PageBuilder\Support\ComponentBlueprint;
 use Elearnac\PageBuilder\Support\Fields;
 
 /**
- * تیکر متحرک — a seamlessly scrolling band of short phrases (news, offers,
+ * Ticker — a seamlessly scrolling band of short phrases (news, offers,
  * trust signals) that never stops and never shows a gap.
  *
  * The owner's four standing rules apply in full: every colour ships as a
@@ -20,7 +20,7 @@ use Elearnac\PageBuilder\Support\Fields;
  * Layout follows the counter element: content group, shape group, colours.
  */
 $fields = [
-    // ——— محتوا ———
+    // ——— content ———
     'items' => Fields::repeater('موارد تیکر', [
         'text' => ['type' => 'text', 'label' => 'متن', 'default' => 'ارسال رایگان برای سفارش‌های بالای ۵ میلیون تومان'],
         'icon' => ['type' => 'text', 'label' => 'آیکون (اختیاری) — مثال: fas fa-bolt', 'default' => ''],
@@ -36,7 +36,7 @@ $fields = [
         'left' => 'به سمت چپ', 'right' => 'به سمت راست',
     ], 'left', 'content'),
 
-    // ——— شکل و حرکت ———
+    // ——— shape & motion ———
     'variant' => Fields::select('شکل', [
         'band' => 'نوار با پس‌زمینه', 'plain' => 'متن ساده بدون نوار',
     ], 'band', 'style'),
@@ -51,7 +51,7 @@ $fields = [
         'start' => 'به سمت راست', 'center' => 'وسط‌چین', 'end' => 'به سمت چپ',
     ], 'center', 'style'),
 
-    // ——— رنگها (همه جفت روشن/تیره) ———
+    // ——— colors (all light/dark pairs) ———
     'background' => Fields::color('پس‌زمینه نوار', '#0f172a', 'style'),
     'background_dark' => Fields::color('پس‌زمینه نوار (تیره)', '#020617', 'style'),
     'text_color' => Fields::color('رنگ متن', '#f8fafc', 'style'),

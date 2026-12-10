@@ -4,7 +4,7 @@ use Elearnac\PageBuilder\Support\ComponentBlueprint;
 use Elearnac\PageBuilder\Support\Fields;
 
 /**
- * جدول — a user-built data table.
+ * Table — a user-built data table.
  *
  * The owner controls the grid itself: columns one by one, rows cell by cell,
  * and every visual detail — light/dark colour pairs, sizes, borders, striping,

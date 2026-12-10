@@ -4,8 +4,8 @@ use Elearnac\PageBuilder\Support\ComponentBlueprint;
 use Elearnac\PageBuilder\Support\Fields;
 
 /**
- * تبهای دستهبندی — a row of tabs that BOTH filters another element by its
- * «دستهبندی» token AND holds its own child elements, one panel per tab.
+ * Filter tabs — a row of tabs that BOTH filters another element by its
+ * "category" token AND holds its own child elements, one panel per tab.
  *
  * The cooperation contract is deliberately tiny and entirely declarative:
  * every element on the page already carries an optional `category` token on
@@ -30,7 +30,7 @@ $tabDefaults = [
 ];
 
 $fields = [
-    // ——— محتوا ———
+    // ——— content ———
     'tabs' => Fields::repeater('تبها', [
         'label' => ['type' => 'text', 'label' => 'عنوان تب', 'default' => 'همه'],
         'key' => ['type' => 'text', 'label' => 'کلید دستهبندی (با «دستهبندی» المان هدف یکی باشد)؛ خالی یعنی نمایش همه', 'default' => ''],
@@ -44,7 +44,7 @@ $fields = [
     ],
     'active_tab' => Fields::number('تب پیشفرض فعال (شماره از صفر)', 0, 'content', 0, 19),
 
-    // ——— شکل و چیدمان ———
+    // ——— shape & layout ———
     'justify' => Fields::select('چیدمان تبها', [
         'start' => 'از سمت شروع',
         'center' => 'وسط‌چین',
@@ -69,13 +69,13 @@ $fields = [
     'gap' => Fields::number('فاصله بین تبها (پیکسل)', 8, 'style', 0, 48),
     'show_icons' => Fields::switch('نمایش آیکون کنار عنوان', true, 'style'),
 
-    // ——— پنل محتوای هر تب ———
+    // ——— content panel of each tab ———
     'panel_gap' => Fields::number('فاصله بین نوار تبها و پنل محتوا (پیکسل)', 12, 'style', 0, 64),
     'panel_radius' => Fields::number('گردی گوشه پنل محتوا (پیکسل)', 16, 'style', 0, 999),
     'panel_padding' => Fields::number('فاصله داخلی پنل محتوا (پیکسل)', 16, 'style', 0, 64),
     'panel_min_height' => Fields::number('حداقل ارتفاع پنل محتوا (پیکسل)', 0, 'style', 0, 1200),
 
-    // ——— رنگها (جفت روشن/تیره) ———
+    // ——— colors (light/dark pairs) ———
     'bar_bg' => Fields::color('پس‌زمینه نوار تبها', '#ffffff', 'style'),
     'bar_bg_dark' => Fields::color('پس‌زمینه نوار تبها (تیره)', '#0f172a', 'style'),
     'bar_border' => Fields::color('حاشیه نوار تبها', '#e2e8f0', 'style'),

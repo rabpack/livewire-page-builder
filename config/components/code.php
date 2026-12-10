@@ -4,7 +4,7 @@ use Elearnac\PageBuilder\Support\ComponentBlueprint;
 use Elearnac\PageBuilder\Support\Fields;
 
 /**
- * کد سفارشی — HTML + CSS + Alpine.js in one element.
+ * Custom code — HTML + CSS + Alpine.js in one element.
  *
  * The owner writes the markup (Tailwind classes allowed), scoped CSS and the
  * Alpine state/methods. Plain JavaScript is deliberately not offered: the

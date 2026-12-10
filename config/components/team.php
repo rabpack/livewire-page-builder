@@ -5,7 +5,7 @@ use Elearnac\PageBuilder\Support\Fields;
 use Elearnac\PageBuilder\Support\SocialNetworks;
 
 /**
- * کارت تیم / مدرس — one person: photo, name, role, a short bio and profile
+ * Team card — one person: photo, name, role, a short bio and profile
  * links. Works for an instructor, a team member, a speaker or a support agent.
  *
  * The owner's four standing rules apply in full: every colour ships as a
@@ -14,12 +14,12 @@ use Elearnac\PageBuilder\Support\SocialNetworks;
  * default wording is generic for any project.
  *
  * The platform list and icons come from SocialNetworks — the one catalogue
- * the «شبکه‌های اجتماعی» element already uses — so the two can never drift.
+ * the "social" element already uses — so the two can never drift.
  *
  * Layout follows the counter element: content group, shape group, colours.
  */
 $fields = [
-    // ——— محتوا ———
+    // ——— content ———
     'name' => Fields::text('نام و نام خانوادگی', 'سارا محمدی', 'content'),
     'role' => Fields::text('سمت / عنوان شغلی', 'مدرس دوره', 'content'),
     'bio' => Fields::textarea('معرفی کوتاه', 'بیش از ده سال تجربه در آموزش و طراحی دوره‌های تخصصی.', 'content'),
@@ -48,7 +48,7 @@ $fields = [
         ['platform' => 'telegram', 'url' => 'https://t.me/'],
     ], 'content'),
 
-    // ——— شکل و اندازه ———
+    // ——— shape & size ———
     'padding' => Fields::number('پدینگ داخل کارت (پیکسل)', 24, 'style', 0, 200),
     'gap' => Fields::number('فاصله بین بخشها (پیکسل)', 12, 'style', 0, 100),
     'radius' => Fields::number('گردی گوشه‌ها (پیکسل)', 18, 'style', 0, 80),
@@ -59,7 +59,7 @@ $fields = [
         'circle' => 'دایره', 'square' => 'مربع گرد', 'plain' => 'بدون قاب',
     ], 'circle', 'style'),
 
-    // ——— رنگها (همه جفت روشن/تیره) ———
+    // ——— colors (all light/dark pairs) ———
     'name_color' => Fields::color('رنگ نام', '#0f172a', 'style'),
     'name_color_dark' => Fields::color('رنگ نام (تیره)', '#f8fafc', 'style'),
     'role_color' => Fields::color('رنگ سمت', '#18b7a5', 'style'),

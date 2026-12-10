@@ -4,7 +4,7 @@ use Elearnac\PageBuilder\Support\ComponentBlueprint;
 use Elearnac\PageBuilder\Support\Fields;
 
 /**
- * بازگشت به بالا — a floating button that appears once the page has been
+ * Back to top — a floating button that appears once the page has been
  * scrolled far enough and returns to the top on click.
  *
  * Owner's four standing rules hold: complete light/dark colour pairs, every
@@ -20,7 +20,7 @@ $fields = [
     'label' => Fields::text('متن کنار آیکون (اختیاری)', '', 'content'),
 
     // The floating contact stack also lives in a bottom corner and its own
-    // default is «پایین سمت چپ», so this one starts on the opposite side:
+    // default is "bottom left", so this one starts on the opposite side:
     // two floating controls must never be born on top of each other.
     'position' => Fields::select('جایگاه دکمه', [
         'br' => 'پایین سمت راست',

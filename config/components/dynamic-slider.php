@@ -40,7 +40,7 @@ return [
                 'price_representation' => 'base', 'currency' => 'تومان', 'free_label' => 'رایگان', 'decimals' => 0,
             ], 'section' => 'content', 'base_only' => true],
 
-            // ── برچسب تخفیف روی کارت ─────────────────────────────────────────
+            // ── discount badge on the card ─────────────────────────────────────────
             'badge_show' => ['type' => 'switch', 'label' => 'نمایش برچسب تخفیف روی کارت', 'default' => true, 'section' => 'content', 'base_only' => true],
             'badge_mode' => $select('محتوای برچسب', ['percent' => 'درصد تخفیف', 'amount' => 'مبلغ تخفیف', 'text' => 'متن دلخواه'], 'percent'),
             'badge_text' => ['type' => 'text', 'label' => 'متن برچسب', 'default' => 'فقط امروز', 'section' => 'content', 'base_only' => true, 'visible_when' => ['key' => 'badge_mode', 'value' => 'text']],
@@ -65,10 +65,10 @@ return [
                 'arrow_align' => 'center', 'arrows_mobile' => false, 'show_prev' => true, 'show_next' => true,
                 'prev_icon' => 'fas fa-chevron-right', 'next_icon' => 'fas fa-chevron-left',
                 'prev_icon_rtl' => 'fas fa-chevron-left', 'next_icon_rtl' => 'fas fa-chevron-right',
-                // هر فلش شناسه، واحد و مختصات مستقل دارد تا در هر نقطه‌ای از صفحه
-                // (حتی بیرون از کادر اسلایدر) قرار بگیرد.
+                // Each arrow gets its own id, unit and coordinates so it can sit anywhere
+                // (even outside the slider frame) on the page.
                 'prev_id' => '', 'next_id' => '',
-                // شناسه یک المان بیرونی (مثلاً آیکون) که با کلیک، این فلش را می‌زند.
+                // The id of an outside element (an icon, say) whose click drives this arrow.
                 'prev_target' => '', 'next_target' => '',
                 'prev_unit' => '%', 'next_unit' => '%',
                 'prev_x' => 90, 'prev_y' => 50, 'next_x' => 10, 'next_y' => 50,

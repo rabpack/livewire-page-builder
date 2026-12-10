@@ -44,8 +44,8 @@ $canvasFields = [
     'height' => Fields::number('ارتفاع بوم (پیکسل)', 480, 'style', 120, 4000),
 ];
 
-// دروازه ورود: محتوای داخل آن فقط پس از ورود کاربر دیده میشود؛ برای
-// وارد‌نشدهها یا کاملاً حذف میشود (امن) یا محو و قفل میماند.
+// Login gate: its children are only visible after the visitor signs in; for
+// guests they are either removed entirely (secure) or blurred and locked.
 $loginGateFields = Fields::merge(
     [
         'mode' => array_merge(

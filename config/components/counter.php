@@ -4,7 +4,7 @@ use Elearnac\PageBuilder\Support\ComponentBlueprint;
 use Elearnac\PageBuilder\Support\Fields;
 
 /**
- * شمارشگر — one number that counts up (or down) when it scrolls into view,
+ * Counter — one number that counts up (or down) when it scrolls into view,
  * with one title, one subtitle and one optional icon.
  *
  * The owner asked for full control of the shape and the look, so every
@@ -43,7 +43,7 @@ $colorDefaults = [
 ];
 
 $fields = [
-    // ——— محتوا ———
+    // ——— content ———
     'title' => Fields::text('عنوان', 'کاربر فعال', 'content'),
     'subtitle' => Fields::text('زیرعنوان', '', 'content'),
     'value' => Fields::number('عدد نهایی', 12500, 'content', -999999999, 999999999),
@@ -68,7 +68,7 @@ $fields = [
         'linear' => 'یکنواخت',
     ], 'easeOut', 'content') + $whenAnimating,
 
-    // ——— شکل و اندازه ———
+    // ——— shape & size ———
     'size' => Fields::select('اندازه', [
         'sm' => 'کوچک', 'md' => 'متوسط (پیش‌فرض)', 'lg' => 'بزرگ', 'xl' => 'خیلی بزرگ',
     ], 'md', 'style'),

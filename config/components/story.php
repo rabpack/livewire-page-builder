@@ -5,7 +5,7 @@ use Elearnac\PageBuilder\Support\ComponentBlueprint;
 use Elearnac\PageBuilder\Support\Fields;
 
 /**
- * استوری — an Instagram-style story row: a circle per picture/clip, a viewer
+ * Story — an Instagram-style story row: a circle per picture/clip, a viewer
  * that opens over the page with segmented progress and timed advancement.
  *
  * The owner's four standing rules apply in full: every colour ships as a
@@ -49,7 +49,7 @@ $colorDefaults = [
 ];
 
 $fields = [
-    // ——— محتوا ———
+    // ——— content ———
     'stories' => Fields::repeater('استوری‌ها', [
         'media' => [
             'type' => 'upload',
@@ -89,7 +89,7 @@ $fields = [
     'show_mute' => Fields::switch('دکمه صدا/بی‌صدا', true, 'content') + ['base_only' => true],
     'show_caption' => Fields::switch('نمایش عنوان پایین رسانه در نمایشگر', true, 'content') + ['base_only' => true],
 
-    // ——— شکل و اندازه ———
+    // ——— shape & size ———
     'circle_size' => Fields::number('اندازه دایره (پیکسل)', 72, 'style', 40, 200),
     'ring_width' => Fields::number('ضخامت حلقه (پیکسل)', 3, 'style', 0, 12),
     'gap' => Fields::number('فاصله بین دایره‌ها (پیکسل)', 16, 'style', 0, 80),

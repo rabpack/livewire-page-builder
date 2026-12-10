@@ -4,7 +4,7 @@ use Elearnac\PageBuilder\Support\ComponentBlueprint;
 use Elearnac\PageBuilder\Support\Fields;
 
 /**
- * دکمه شناور ارتباط — a floating action stack (chat, WhatsApp, Telegram,
+ * Floating action — a floating action stack (chat, WhatsApp, Telegram,
  * phone, support) that sits clear of the page and expands on tap.
  *
  * The owner's four standing rules apply in full: every colour ships as a
@@ -24,7 +24,7 @@ $items = [
 ];
 
 $fields = [
-    // ——— محتوا ———
+    // ——— content ———
     'items' => Fields::repeater('دکمهها', [
         'label' => ['type' => 'text', 'label' => 'عنوان (برای دسترسی و برچسب)', 'default' => 'گفتگو'],
         'link' => ['type' => 'text', 'label' => 'آدرس — مثال: https://wa.me/… یا tel:+98…', 'default' => '#'],
@@ -33,12 +33,12 @@ $fields = [
         'color_dark' => ['type' => 'color', 'label' => 'رنگ دکمه (تیره)', 'default' => '#22d3ee', 'section' => 'style'],
     ], $items),
 
-    // ——— رفتار ———
+    // ——— behavior ———
     'collapsed' => Fields::switch('جمع باشد و با لمس باز شود', true, 'content'),
     'toggle_icon' => Fields::text('آیکون دکمه بازکننده — مثال: fas fa-comment-dots', 'fas fa-comment-dots', 'content'),
     'show_labels' => Fields::switch('نمایش برچسب کنار دکمهها', true, 'content'),
 
-    // ——— شکل و چیدمان ———
+    // ——— shape & layout ———
     'position' => Fields::select('جایگاه', [
         'br' => 'پایین سمت راست',
         'bl' => 'پایین سمت چپ',
@@ -61,7 +61,7 @@ $fields = [
     'font_size' => Fields::number('اندازه فونت برچسب (پیکسل)', 13, 'style', 10, 24),
     'z_index' => Fields::number('اولویت نمایش (z-index)', 60, 'style', 1, 1000),
 
-    // ——— رنگها (جفت روشن/تیره) ———
+    // ——— colors (light/dark pairs) ———
     'label_bg' => Fields::color('پس‌زمینه برچسب', '#0f172a', 'style'),
     'label_bg_dark' => Fields::color('پس‌زمینه برچسب (تیره)', '#f8fafc', 'style'),
     'label_text' => Fields::color('متن برچسب', '#ffffff', 'style'),

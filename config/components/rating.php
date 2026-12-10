@@ -5,7 +5,7 @@ use Elearnac\PageBuilder\Support\Fields;
 use Elearnac\PageBuilder\Support\RatingPresets;
 
 /**
- * امتیاز ستاره‌ای — a read-only rating of N glyphs, or a live score a
+ * Star rating — a read-only rating of N glyphs, or a live score a
  * signed-in visitor records for a configured target.
  *
  * Everything the owner asked for is a control: how many glyphs, which shape,
@@ -39,7 +39,7 @@ $colorDefaults = [
 ];
 
 /**
- * «ورود امتیاز» — the target list comes from the app config, so the package
+ * "score entry" — the target list comes from the app config, so the package
  * never learns which models exist on the site. Read at require time (the app
  * config file is already loaded by then) with a package-level fallback for a
  * site that has not published its own list yet.
@@ -53,7 +53,7 @@ if ($targetOptions === []) {
     $targetOptions = ['page' => 'همین صفحه'];
 }
 
-/** The «ورود» settings only exist while the element actually collects a score. */
+/** The score entry settings only exist while the element actually collects a score. */
 $whenCollecting = ['key' => 'input_mode', 'value' => 'input', 'default' => 'display'];
 
 $fields = [

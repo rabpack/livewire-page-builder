@@ -5,11 +5,11 @@ use Elearnac\PageBuilder\Support\Fields;
 use Elearnac\PageBuilder\Support\SocialNetworks;
 
 /**
- * شبکه‌های اجتماعی — one element with two jobs:
+ * Social — one element with two jobs:
  *
- *  - «اشتراک‌گذاری صفحه»: buttons that share the page a visitor is reading
+ *  - "share page": buttons that share the page a visitor is reading
  *    (URL + sentence), built from the network intent URLs in SocialNetworks.
- *  - «لینک شبکه‌های اجتماعی»: the owner's own profile links as icon buttons.
+ *  - "social links": the owner's own profile links as icon buttons.
  *
  * The owner's four standing rules apply in full: every colour ships as a
  * light/dark pair, nothing is hardcoded (size, shape, gap, radius, labels,
@@ -55,7 +55,7 @@ $colorDefaults = [
 ];
 
 $fields = [
-    // ——— محتوا ———
+    // ——— content ———
     'social_mode' => Fields::select('حالت', [
         'share' => 'اشتراک‌گذاری صفحه توسط بازدیدکننده',
         'links' => 'لینک شبکه‌های اجتماعی (پروفایل شما)',
@@ -82,7 +82,7 @@ $fields = [
     ], SocialNetworks::defaultLinks(), 'content') + $whenLinks + ['base_only' => true,
         'item_label' => 'لینک', 'add_label' => 'افزودن لینک'],
 
-    // ——— شکل و اندازه ———
+    // ——— shape & size ———
     'size' => Fields::select('اندازه', [
         'xs' => 'خیلی کوچک', 'sm' => 'کوچک', 'md' => 'متوسط (پیش‌فرض)', 'lg' => 'بزرگ', 'xl' => 'خیلی بزرگ',
         'custom' => 'اندازه دستی',
