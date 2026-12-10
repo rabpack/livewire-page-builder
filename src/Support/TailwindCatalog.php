@@ -228,7 +228,7 @@ final class TailwindCatalog
      */
     public function documentCss(array $blocks): string
     {
-        $css = '';
+        $rules = [];
 
         foreach ($this->flatten($blocks) as $entry) {
             $settings = $entry['settings'];
@@ -236,24 +236,24 @@ final class TailwindCatalog
             foreach ((array) ($settings['styles'] ?? []) as $declaration) {
                 $built = $this->build((array) $declaration);
                 if ($built !== null) {
-                    $css .= $this->rule($built);
+                    $rules[] = ['media' => $built['media'], 'css' => $this->rule($built)];
                 }
             }
 
             foreach (StructuralClasses::declarations($entry['type'], $settings) as $declaration) {
                 $built = $this->build($declaration);
                 if ($built !== null) {
-                    $css .= $this->rule($built);
+                    $rules[] = ['media' => $built['media'], 'css' => $this->rule($built)];
                 }
             }
 
             $background = $this->backgroundImage($settings);
             if ($background !== null) {
-                $css .= $this->rule($background);
+                $rules[] = ['media' => $background['media'] ?? null, 'css' => $this->rule($background)];
             }
         }
 
-        return $css;
+        return CssRuleOrder::apply($rules);
     }
 
     // ── Internals ──────────────────────────────────────────────────────────
