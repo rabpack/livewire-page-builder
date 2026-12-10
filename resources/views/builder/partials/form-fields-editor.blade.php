@@ -14,10 +14,10 @@
 <div x-data="{ open: null }" @pb-form-field-added.window="open = $event.detail.index" class="space-y-2" data-pb-form-editor>
     <div class="flex items-center justify-between rounded-lg bg-slate-100 px-2.5 py-2 dark:bg-slate-800">
         <span class="text-[11px] font-extrabold text-slate-700 dark:text-slate-200">
-            <i class="far fa-stream me-1 text-brand-500"></i>فیلدهای فرم
+            <i class="far fa-stream me-1 text-brand-500"></i>{{ \Elearnac\PageBuilder\Support\LocalizedText::get('page-builder::form-fields.palette_group', 'فیلدهای فرم') }}
         </span>
         <span class="rounded-md bg-white px-2 py-0.5 text-[10px] font-bold text-slate-500 dark:bg-slate-900 dark:text-slate-400">
-            {{ number_format(count($fields)) }} فیلد
+            {{ \Elearnac\PageBuilder\Support\LocalizedText::get('page-builder::form-fields.fields_count', ':count فیلد', ['count' => number_format(count($fields))]) }}
         </span>
     </div>
 

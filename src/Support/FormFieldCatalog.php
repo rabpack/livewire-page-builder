@@ -8,6 +8,10 @@ namespace Elearnac\PageBuilder\Support;
  *
  * Runtime validation/rendering still reads FormSchema, so a field created here
  * and a field stored by hand behave identically.
+ *
+ * Only the display strings are localized (the keys never are — validation and
+ * rendering match on the type key): Persian is the built-in default and
+ * resources/lang/<locale>/form-fields.php overrides it for other languages.
  */
 final class FormFieldCatalog
 {
@@ -16,7 +20,7 @@ final class FormFieldCatalog
      */
     public static function groups(): array
     {
-        return [
+        $groups = [
             'text' => [
                 'label' => 'متن و عدد',
                 'icon' => 'far fa-font',
@@ -82,6 +86,16 @@ final class FormFieldCatalog
                 ],
             ],
         ];
+
+        foreach ($groups as $key => $group) {
+            $groups[$key]['label'] = LocalizedText::get("page-builder::form-fields.groups.{$key}", $group['label']);
+
+            foreach ($group['types'] as $type => $label) {
+                $groups[$key]['types'][$type] = LocalizedText::get("page-builder::form-fields.types.{$type}", $label);
+            }
+        }
+
+        return $groups;
     }
 
     /**

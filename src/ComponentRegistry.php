@@ -5,6 +5,7 @@ namespace Elearnac\PageBuilder;
 use Elearnac\PageBuilder\Support\ElementAttributes;
 use Elearnac\PageBuilder\Support\Fields;
 use Elearnac\PageBuilder\Support\FormFieldCatalog;
+use Elearnac\PageBuilder\Support\LocalizedText;
 
 final class ComponentRegistry
 {
@@ -26,6 +27,22 @@ final class ComponentRegistry
                 ElementAttributes::INTERACTIONS_KEY => Fields::interactions(),
             ];
             $components[$type]['fields']['styles'] ??= Fields::styles();
+        }
+
+        // Element names follow the application language (config('app.locale')):
+        // Persian comes from the config values above, English from
+        // resources/lang/en/elements.php. Every surface that shows a name —
+        // palette, layers, search, the settings header — reads this registry,
+        // so they all switch language together.
+        foreach ($components as $type => $component) {
+            $components[$type]['label'] = LocalizedText::get(
+                "page-builder::elements.{$type}.label",
+                (string) ($component['label'] ?? $type)
+            );
+            $components[$type]['group'] = LocalizedText::get(
+                "page-builder::elements.{$type}.group",
+                (string) ($component['group'] ?? 'عمومی')
+            );
         }
 
         return $components;
@@ -90,6 +107,10 @@ final class ComponentRegistry
     {
         $groups = $this->groups();
 
+        // The palette section that holds the standalone form fields; its name
+        // follows the application language like every other element name.
+        $formFieldsGroup = LocalizedText::get('page-builder::form-fields.palette_group', 'فیلدهای فرم');
+
         foreach (FormFieldCatalog::groups() as $group) {
             foreach ($group['types'] as $type => $label) {
                 // reCAPTCHA is configured with the site/secret keys of a form,
@@ -98,7 +119,7 @@ final class ComponentRegistry
                     continue;
                 }
 
-                $groups['فیلدهای فرم']['input:'.$type] = [
+                $groups[$formFieldsGroup]['input:'.$type] = [
                     'label' => $label,
                     'icon' => $group['icon'],
                 ];
