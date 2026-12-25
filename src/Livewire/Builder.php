@@ -12,7 +12,6 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\On;
 use Livewire\Component;
-use Masmerise\Toaster\Toaster;
 use Elearnac\PageBuilder\ComponentRegistry;
 use Elearnac\PageBuilder\Models\BuilderPage;
 use Elearnac\PageBuilder\Services\AssetStorage;
@@ -27,6 +26,7 @@ use Elearnac\PageBuilder\Support\DesignTokens;
 use Elearnac\PageBuilder\Support\FormFieldCatalog;
 use Elearnac\PageBuilder\Support\FreeCanvas;
 use Elearnac\PageBuilder\Support\MenuItems;
+use Elearnac\PageBuilder\Support\Notifier;
 use Elearnac\PageBuilder\Support\PageWidth;
 use Elearnac\PageBuilder\Support\SliderCardElements;
 use Elearnac\PageBuilder\Support\SliderCardPresets;
@@ -47,7 +47,7 @@ class Builder extends Component
     public ?string $publicUrl = null;
     public array $document = [];
     public array $pageSettings = [
-        'font' => 'site',
+        'font' => 'system',
         'background' => '#f8fafc',
         'background_dark' => '#020617',
         'text' => '#0f172a',
@@ -92,6 +92,7 @@ class Builder extends Component
         $documentColumn = config('page-builder.document_column', 'document');
         $this->document = $this->tree()->prune((array) ($page->{$documentColumn} ?? []));
         $this->syncAllGrids();
+        $this->pageSettings['font'] = (string) config('page-builder.fonts.default', 'system');
         $storedSettings = (array) data_get($page, 'settings', []);
         $this->pageSettings = array_merge($this->pageSettings, $storedSettings);
         $this->normalizePageWidthUnits($storedSettings);
@@ -107,11 +108,11 @@ class Builder extends Component
         // Width mode is a page-level choice; device overrides are never kept.
         $this->clearResponsivePageOverride('container_mode');
 
-        $editRoute = (string) config('page-builder.edit_route', 'panel.page.edit');
-        $this->editUrl = Route::has($editRoute) ? route($editRoute, $this->pageSlug) : null;
+        $editRoute = (string) config('page-builder.edit_route');
+        $this->editUrl = $editRoute !== '' && Route::has($editRoute) ? route($editRoute, $this->pageSlug) : null;
 
-        $viewRoute = (string) config('page-builder.view_route', 'page.index');
-        $this->publicUrl = Route::has($viewRoute) ? route($viewRoute, $this->pageSlug) : null;
+        $viewRoute = (string) config('page-builder.view_route');
+        $this->publicUrl = $viewRoute !== '' && Route::has($viewRoute) ? route($viewRoute, $this->pageSlug) : null;
 
         $this->selected = count($this->document) ? '0' : null;
         $this->activeParent = '';
@@ -270,14 +271,14 @@ class Builder extends Component
         app(RevisionService::class)->create($this->pageId, $this->document, $this->pageSettings, $label);
         $this->revisionLabel = '';
         unset($this->revisions);
-        Toaster::success('نسخه جدید صفحه ذخیره شد.');
+        Notifier::success('نسخه جدید صفحه ذخیره شد.');
     }
 
     public function restoreRevision(string $id): void
     {
         $revision = $this->ownedRevision($id);
         if (! $revision) {
-            Toaster::error('نسخه مورد نظر یافت نشد.');
+            Notifier::error('نسخه مورد نظر یافت نشد.');
             return;
         }
         $this->document = $revision->document ?? [];
@@ -290,7 +291,7 @@ class Builder extends Component
         $this->activeParent = '';
         $this->syncAllGrids();
         $this->persistPage();
-        Toaster::success('نسخه صفحه بازیابی شد.');
+        Notifier::success('نسخه صفحه بازیابی شد.');
     }
 
     public function deleteRevision(string $id): void
@@ -298,12 +299,12 @@ class Builder extends Component
         $this->authorizeUpdate();
         $revision = $this->ownedRevision($id);
         if (! $revision) {
-            Toaster::error('نسخه مورد نظر یافت نشد.');
+            Notifier::error('نسخه مورد نظر یافت نشد.');
             return;
         }
         app(RevisionService::class)->delete($revision);
         unset($this->revisions);
-        Toaster::success('نسخه حذف شد.');
+        Notifier::success('نسخه حذف شد.');
     }
 
     private function ownedRevision(string $id): ?object
@@ -427,7 +428,7 @@ class Builder extends Component
 
     private function authorizeUpdate(): void
     {
-        $permission = (string) config('page-builder.update_permission', 'page update');
+        $permission = (string) config('page-builder.update_permission', '');
 
         abort_unless(
             auth()->check() && ($permission === '' || auth()->user()->can($permission)),
@@ -2519,7 +2520,7 @@ class Builder extends Component
         $id = 'token-'.substr(md5(uniqid('', true)), 0, 8);
         $tokens[$type][$id] = [
             'label' => 'توکن جدید',
-            'value' => $type === 'color' ? '#18b7a5' : ($type === 'size' ? '16px' : 'site'),
+            'value' => $type === 'color' ? '#18b7a5' : ($type === 'size' ? '16px' : (string) config('page-builder.fonts.default', 'system')),
         ];
         $this->pageSettings['design_tokens'] = $tokens;
         $this->persistPage();
@@ -2617,18 +2618,24 @@ class Builder extends Component
         $this->validatePageWidthPairs();
         $this->markExplicitPageWidths();
         $this->persistPage();
-        Toaster::success('تغییرات صفحه با موفقیت ذخیره شد.');
+        Notifier::success('تغییرات صفحه با موفقیت ذخیره شد.');
     }
 
     public function back()
     {
-        $editRoute = (string) config('page-builder.edit_route', 'panel.page.edit');
+        $editRoute = (string) config('page-builder.edit_route');
 
-        if ($this->pageId && Route::has($editRoute)) {
+        if ($this->pageId && $editRoute !== '' && Route::has($editRoute)) {
             return redirect()->route($editRoute, $this->pageSlug);
         }
 
-        return redirect()->route(config('page-builder.back_route', 'panel.page.index'));
+        $backRoute = (string) config('page-builder.back_route');
+
+        if ($backRoute !== '' && Route::has($backRoute)) {
+            return redirect()->route($backRoute);
+        }
+
+        return redirect('/');
     }
 
     public function render()

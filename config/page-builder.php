@@ -3,7 +3,7 @@
 return [
     'framework' => env('PAGE_BUILDER_FRAMEWORK', 'tailwind'),
 
-    'front_layout' => 'general::layouts.layout',
+    'front_layout' => null,
     // The site's own content width. Page width mode "site" follows this value
     // while the "custom" mode uses the per-device page setting instead.
     'site_width' => 1200,
@@ -12,8 +12,8 @@ return [
         'footer' => 'body > footer',
     ],
     'preview_partials' => [
-        'header' => 'general::layouts.partials.header',
-        'footer' => 'general::layouts.partials.footer',
+        'header' => null,
+        'footer' => null,
     ],
 
     'framework_classes' => [
@@ -32,10 +32,12 @@ return [
     'model' => \Elearnac\PageBuilder\Models\BuilderPage::class,
     'document_column' => 'document',
     'settings_column' => 'settings',
+    'back_route' => null,
     'edit_route' => null,
     'view_route' => null,
+    'update_permission' => null,
 
-    'file_model' => \Modules\File\App\Models\File::class,
+    'file_model' => null,
 
     // Package-native uploads (video/audio players, poster images): files the
     // builder user picks from their own machine, stored without any site
@@ -75,21 +77,21 @@ return [
         ],
     ],
     'file_manager' => [
-        'component' => 'file::file-manager.file-manager',
+        'component' => null,
         'name' => 'pb-file',
         'file_types' => ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'],
     ],
 
     'conditions' => [
-        'enrollment_model' => \Modules\Course\App\Models\Enrollment::class,
+        'enrollment_model' => null,
         'user_key' => 'user_id',
         'course_key' => 'course_id',
     ],
 
     'catalog' => [
-        'category_model' => \Modules\Category\App\Models\Category::class,
+        'category_model' => null,
         'category_label' => 'title',
-        'item_model' => \Modules\Course\App\Models\Course::class,
+        'item_model' => null,
         'item_label' => 'title',
         'item_image' => 'poster_id',
         'category_key' => 'category_id',
@@ -107,6 +109,7 @@ return [
     */
 
     'menu' => [
+        'category_model' => null,
         'parent_key' => 'parent_id',
         'status_key' => 'status',
         'status_value' => 1,
@@ -189,12 +192,10 @@ return [
     'icons' => require __DIR__.'/icons.php',
 
     'fonts' => [
-        'default' => 'site',
+        'default' => 'system',
+        'display' => 'system',
         'stylesheets' => [],
         'families' => [
-            'site' => ['label' => 'فونت سایت', 'face' => 'iransans', 'family' => '"iransans", system-ui, sans-serif'],
-            'yekan' => ['label' => 'یکان باخ', 'face' => 'Yekan Bakh FaNum', 'family' => '"Yekan Bakh FaNum", system-ui, sans-serif'],
-            'bold' => ['label' => 'فونت ضخیم سایت', 'face' => 'bold-font', 'family' => '"bold-font", sans-serif'],
             'system' => ['label' => 'سیستمی', 'family' => 'system-ui, sans-serif'],
         ],
     ],
@@ -205,12 +206,14 @@ return [
         'product' => ['model' => \Elearnac\PageBuilder\Models\BuilderPage::class, 'title' => 'title', 'text' => 'description', 'image' => 'poster_id'],
         'page' => ['model' => \Elearnac\PageBuilder\Models\BuilderPage::class, 'title' => 'title', 'text' => 'description'],
         'category' => ['model' => \Elearnac\PageBuilder\Models\BuilderPage::class, 'title' => 'title'],
-        'user' => ['model' => \App\Models\User::class, 'title' => 'name', 'text' => 'email'],
+        'user' => ['model' => null, 'title' => 'name', 'text' => 'email'],
         'comment' => ['model' => \Elearnac\PageBuilder\Models\BuilderPage::class, 'title' => 'title', 'text' => 'body'],
         'lesson' => ['model' => \Elearnac\PageBuilder\Models\BuilderPage::class, 'title' => 'title'],
         'exam' => ['model' => \Elearnac\PageBuilder\Models\BuilderPage::class, 'title' => 'title'],
         'order' => ['model' => \Elearnac\PageBuilder\Models\BuilderPage::class, 'title' => 'id'],
     ],
+
+    'dynamic_slider_sources' => [],
 
     'editor' => [
         'component' => null,
@@ -219,9 +222,34 @@ return [
     ],
 
     'submissions' => [
-        'layout' => 'general::layouts.layout',
+        'component' => \Elearnac\PageBuilder\Livewire\Submissions::class,
         'permission' => null,
         'middleware' => ['web', 'auth'],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Builder assets
+    |--------------------------------------------------------------------------
+    |
+    | Public-relative paths (resolved through asset()) for the libraries the
+    | editor UI uses. Everything is optional: leave a key null and its tag is
+    | skipped. `vite` is the entry list passed to @vite() when the app uses
+    | Tailwind; leave it empty to skip the directive.
+    |
+    */
+
+    'assets' => [
+        'styles' => [],
+        'scripts' => [],
+        'swiper_css' => null,
+        'swiper_js' => null,
+        'icons_css' => null,
+        'hls_js' => null,
+        'editor_css' => null,
+        'filepond_css' => null,
+        'filepond_js' => null,
+        'vite' => [],
     ],
 
     'forms' => [

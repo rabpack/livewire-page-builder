@@ -333,11 +333,8 @@ final class DynamicSliderData
 
         try {
             $date = $value instanceof DateTimeInterface ? Carbon::instance($value) : Carbon::parse((string) $value);
-            if (function_exists('verta')) {
-                return verta($date)->format($format ?: 'Y/m/d');
-            }
 
-            return $date->format($format ?: 'Y-m-d');
+            return \Elearnac\PageBuilder\Support\JalaliDate::format($date, $format ?: 'Y/m/d');
         } catch (Throwable) {
             return null;
         }

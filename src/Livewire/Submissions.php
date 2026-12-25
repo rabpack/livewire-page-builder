@@ -2,6 +2,7 @@
 
 namespace Elearnac\PageBuilder\Livewire;
 
+use Elearnac\PageBuilder\Models\BuilderPage;
 use Elearnac\PageBuilder\Models\FormSubmission;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -59,7 +60,11 @@ class Submissions extends Component
             return null;
         }
 
-        $model = config('page-builder.model');
+        $model = config('page-builder.model') ?: BuilderPage::class;
+
+        if (! class_exists($model)) {
+            return null;
+        }
 
         return $model::query()->whereKey($this->pageId)->value('title');
     }

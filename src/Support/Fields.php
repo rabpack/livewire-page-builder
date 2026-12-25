@@ -19,7 +19,7 @@ final class Fields
         return ['type' => 'editor', 'label' => $label, 'default' => $default, 'section' => $section];
     }
 
-    public static function number(string $label, mixed $default = 0, string $section = 'style', int $min = 0, int $max = 10000): array
+    public static function number(string $label, mixed $default = 0, string $section = 'style', int|float $min = 0, int|float $max = 10000): array
     {
         return ['type' => 'number', 'label' => $label, 'default' => $default, 'section' => $section, 'min' => $min, 'max' => $max];
     }
@@ -63,7 +63,7 @@ final class Fields
         return ['type' => 'color', 'label' => $label, 'default' => $default, 'section' => $section];
     }
 
-    public static function font(string $label = 'فونت', mixed $default = 'site', string $section = 'style'): array
+    public static function font(string $label = 'فونت', mixed $default = 'system', string $section = 'style'): array
     {
         return ['type' => 'font', 'label' => $label, 'default' => $default, 'section' => $section];
     }

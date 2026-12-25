@@ -3,6 +3,7 @@
 namespace Elearnac\PageBuilder\Livewire\Components;
 
 use Elearnac\PageBuilder\ComponentRegistry;
+use Elearnac\PageBuilder\Models\BuilderPage;
 use Elearnac\PageBuilder\Models\FormSubmission;
 use Elearnac\PageBuilder\Services\FormSubmissionService;
 use Elearnac\PageBuilder\Services\RecaptchaVerifier;
@@ -199,7 +200,7 @@ class FormBlock extends UniversalBlock
 
     public function canManageSubmissions(): bool
     {
-        $permission = (string) config('page-builder.submissions.permission', 'page index');
+        $permission = (string) config('page-builder.submissions.permission', '');
 
         return auth()->check() && ($permission === '' || auth()->user()->can($permission));
     }
@@ -425,7 +426,11 @@ class FormBlock extends UniversalBlock
             return null;
         }
 
-        $model = config('page-builder.model');
+        $model = config('page-builder.model') ?: BuilderPage::class;
+
+        if (! class_exists($model)) {
+            return null;
+        }
 
         return $model::where('slug', $routePage)->value('id');
     }

@@ -1,10 +1,6 @@
 @php
     $multiple = $multiple ?? true;
-    $selectedFiles = collect($images)
-        ->filter()
-        ->map(fn ($id) => getFile($id))
-        ->values()
-        ->all();
+    $selectedFiles = app(\Elearnac\PageBuilder\Services\MediaResolver::class)->selected($images);
 @endphp
 
 <div class="space-y-2" @click.capture="$wire.setFileKey('{{ $key }}')">

@@ -2,20 +2,19 @@
 
 namespace Elearnac\PageBuilder\Http\Controllers;
 
-use App\Http\Controllers\Controller;
 use Elearnac\PageBuilder\Models\FormSubmission;
 use Elearnac\PageBuilder\Services\ExcelSubmissionExporter;
 use Elearnac\PageBuilder\Services\SubmissionExporter;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-class FormSubmissionExportController extends Controller
+class FormSubmissionExportController
 {
     private const EXCEL = 'xlsx';
 
     public function __invoke(Request $request, string $form): Response
     {
-        $permission = (string) config('page-builder.submissions.permission', 'page index');
+        $permission = (string) config('page-builder.submissions.permission', '');
 
         abort_unless($permission === '' || auth()->user()?->can($permission), 403);
 

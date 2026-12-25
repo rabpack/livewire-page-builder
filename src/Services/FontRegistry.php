@@ -20,7 +20,7 @@ final class FontRegistry
 
     public function stack(?string $key): string
     {
-        $key = $key ?: (string) config('page-builder.fonts.default', 'site');
+        $key = $key ?: (string) config('page-builder.fonts.default', 'system');
         $font = $this->families()[$key] ?? null;
 
         if (! $font) {

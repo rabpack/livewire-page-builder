@@ -16,6 +16,34 @@ use Throwable;
  */
 final class JalaliDate
 {
+    /**
+     * Format a stored date for display. Uses Verta (Jalali) when it is
+     * installed, otherwise falls back to the Gregorian format so the package
+     * never crashes without the optional dependency.
+     */
+    public static function format(mixed $value, string $format = 'Y/m/d H:i'): string
+    {
+        if ($value === null || $value === '') {
+            return '';
+        }
+
+        $date = self::parse($value);
+
+        if (! $date) {
+            return (string) $value;
+        }
+
+        try {
+            if (class_exists(\Verta::class)) {
+                return (string) \Verta::instance($date)->format($format);
+            }
+        } catch (Throwable) {
+            // fall through to Gregorian
+        }
+
+        return $date->format(str_replace(['Y/m/d', 'Y/m/d H:i'], ['Y-m-d', 'Y-m-d H:i'], $format));
+    }
+
     public static function parse(mixed $value): ?CarbonInterface
     {
         $text = trim((string) $value);

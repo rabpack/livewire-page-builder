@@ -1,12 +1,38 @@
 {
-    "name": "elearnac/page-builder",
-    "description": "Registry-driven Livewire page builder for Laravel with Tailwind by default and swappable CSS frameworks.",
+    "name": "rabpack/livewire-page-builder",
+    "description": "Registry-driven, drag-and-drop Livewire page builder for Laravel with Tailwind by default and swappable CSS frameworks.",
+    "keywords": [
+        "laravel",
+        "livewire",
+        "page-builder",
+        "page builder",
+        "visual editor",
+        "drag and drop",
+        "tailwind"
+    ],
     "type": "library",
     "license": "MIT",
+    "authors": [
+        {
+            "name": "Elearnac",
+            "email": "m.nosrati2019@gmail.com"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/rabpack/livewire-page-builder/issues",
+        "source": "https://github.com/rabpack/livewire-page-builder"
+    },
     "require": {
-        "php": "^8.2",
-        "illuminate/support": "^11.0",
-        "livewire/livewire": "^3.0"
+        "php": "^8.1",
+        "illuminate/support": "^10.0|^11.0|^12.0|^13.0",
+        "livewire/livewire": "^3.0|^4.0"
+    },
+    "suggest": {
+        "ext-zip": "Needed for the Excel (.xlsx) form submission export; CSV export works without it.",
+        "hekmatinasser/verta": "Jalali date formatting and parsing in filters and submissions (falls back to Gregorian formatting).",
+        "masmerise/livewire-toaster": "Toast notifications in the builder (falls back to a session flash notice).",
+        "mews/purifier": "HTML sanitisation for rich-text blocks (falls back to strip_tags).",
+        "spatie/livewire-filepond": "FilePond-based upload widget if you use an external file-manager picker."
     },
     "autoload": {
         "psr-4": {
@@ -15,7 +41,9 @@
     },
     "extra": {
         "laravel": {
-            "providers": ["Elearnac\\PageBuilder\\PageBuilderServiceProvider"]
+            "providers": [
+                "Elearnac\\PageBuilder\\PageBuilderServiceProvider"
+            ]
         }
     }
 }

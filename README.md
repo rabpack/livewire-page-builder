@@ -1,14 +1,14 @@
 # livewire-page-builder
 
-[![Latest Version on Packagist](https://img.shields.io/packagist/v/elearnac/page-builder.svg?style=flat-square)](https://packagist.org/packages/elearnac/page-builder)
-[![License](https://img.shields.io/packagist/l/elearnac/page-builder.svg?style=flat-square)](https://github.com/elearnac/livewire-page-builder/blob/main/LICENSE)
+[![Latest Version on Packagist](https://img.shields.io/packagist/v/rabpack/livewire-page-builder.svg?style=flat-square)](https://packagist.org/packages/rabpack/livewire-page-builder)
+[![License](https://img.shields.io/packagist/l/rabpack/livewire-page-builder.svg?style=flat-square)](https://github.com/rabpack/livewire-page-builder/blob/master/LICENSE)
 
 > 🇬🇧 **English** · [📖 مستندات فارسی](README.fa.md)
 
-A **registry-driven, drag-and-drop page builder** for Laravel apps built with **Livewire 3** and **Tailwind CSS**.
-You get an Elementor-style visual editor inside your own admin panel — no iframes, no external service, no lock-in.
-Everything (widgets, fields, groups, labels) is declared in plain PHP config files, so adding a new element is a
-two-file job, not a framework patch.
+A **registry-driven, drag-and-drop page builder** for Laravel apps built with **Livewire 3 or 4** and
+**Tailwind CSS**. You get an Elementor-style visual editor inside your own admin panel — no iframes, no
+external service, no lock-in. Everything (widgets, fields, groups, labels) is declared in plain PHP config
+files, so adding a new element is a two-file job, not a framework patch.
 
 ---
 
@@ -48,39 +48,58 @@ two-file job, not a framework patch.
 - **Data-driven content** — card lists and sliders that read your own Eloquent models and categories.
 - **Forms** with 28 field types, validation, file uploads, spam protection, and a submissions screen with CSV/Excel export.
 - **Responsive by construction**: nothing overflows at 390 px, and every interactive target is thumb-sized.
-- **Package stays clean**: it never references your app's modules — every model/route is a config value.
+- **Self-contained**: the package never references app modules, helpers, layouts or specific models — every
+  integration point is a config value with a safe fallback.
 
 ---
 
 ## 2. Requirements
 
-| | |
+| | Supported versions |
 |---|---|
-| PHP | `^8.2` |
-| Laravel | `^11.0` |
-| Livewire | `^3.0` |
+| PHP | `^8.1` |
+| Laravel | `^10.0`, `^11.0`, `^12.0`, `^13.0` |
+| Livewire | `^3.0` or `^4.0` |
 | CSS | Tailwind by default (`PAGE_BUILDER_FRAMEWORK=bootstrap` also works) |
+
+Optional integrations — the package runs without any of them:
+
+| Package / extension | What it enables | Without it |
+|---|---|---|
+| `ext-zip` | Excel (`.xlsx`) form exports | CSV export still works |
+| `masmerise/livewire-toaster` | Toast notifications in the builder | Falls back to a session flash notice |
+| `mews/purifier` | HTML sanitisation for rich-text blocks | Falls back to `strip_tags` |
+| `hekmatinasser/verta` | Jalali date formatting and parsing | Falls back to Gregorian formatting |
+| `spatie/livewire-filepond` | FilePond upload widget for a file-manager picker | Only needed if you configure `file_manager.component` |
 
 ---
 
 ## 3. Installation
 
 ```bash
-composer require elearnac/page-builder
+composer require rabpack/livewire-page-builder
 php artisan migrate
 ```
 
-That's it for the core. The service provider is auto-discovered, migrations and views are loaded automatically,
-and the three package routes (`/page-builder/preview`, `/page-builder/submissions`, form export) register themselves.
+That is the whole core install. The service provider is auto-discovered, migrations and views are loaded
+automatically, and the package routes (`/page-builder/preview`, `/page-builder/submissions`, form export)
+register themselves.
 
-**Optional** — publish the config if you want to edit it as an app file instead of overriding keys:
+> **Package defaults are generic and safe.** `front_layout`, `file_model`, `file_manager.component`,
+> `catalog.*_model`, `menu.category_model`, `conditions.enrollment_model` and similar keys default to `null`
+> (or a package-native fallback). The package renders with its built-in layout when `front_layout` is `null`,
+> and simply hides integrations whose model/component is not configured. You wire it to your app in the next
+> section.
+
+### Publish the config (optional, recommended)
+
+You do not have to publish it — on boot the provider merges your `config/page-builder.php` on top of the
+package defaults with `array_replace_recursive`, so overriding one key is enough. To get a fully commented
+starting file:
 
 ```bash
 php artisan vendor:publish --tag=page-builder-config
 ```
-
-You do **not** have to publish it. On boot the provider merges your `config/page-builder.php` (if any) **on top of**
-the package defaults with `array_replace_recursive`, so overriding a single key is enough:
 
 ```php
 // config/page-builder.php (app side) — only the keys you care about
@@ -98,14 +117,15 @@ return [
 | `page_builder_form_submissions` | Everything submitted through a form element. |
 | `page_builder_revisions` | Undo history and named snapshots. |
 
-If you already have a pages table (as this project does), you don't use `builder_pages` at all — see next section.
+Migrations are idempotent (they check `Schema::hasTable` / `Schema::hasColumn`). If you already have a pages
+table, point `model` at your own and `builder_pages` simply stays unused — see the next section.
 
 ---
 
 ## 4. Wiring it into your app
 
-The package ships the **editor component**, the **renderer** and the preview/submissions routes. It deliberately
-does **not** decide where your pages live or how they're routed — that's your app's call.
+The package ships the **editor component**, the **renderer** and the preview/submissions/export routes. It
+deliberately does **not** decide where your pages live or how they are routed — that is your app's call.
 
 ### 4.1 Point it at your page model
 
@@ -124,8 +144,6 @@ Your model needs, at minimum:
 - the document column (a JSON array of blocks) cast to `array`,
 - the settings column cast to `array`.
 
-This project's `pages` table carries `builder_document` + `settings`, both cast to `array` in the model.
-
 ### 4.2 Add the editor route
 
 ```php
@@ -136,7 +154,13 @@ Route::get('/panel/page/builder/{slug}', PageBuilder::class)
     ->middleware('auth', 'permission:page update');
 ```
 
-Always put an authorisation middleware in front of it — the builder can rewrite an entire page.
+Always put an authorisation middleware in front of it — the builder can rewrite an entire page. You can also
+set `update_permission` in the config; when it is set the Livewire component enforces it on every save:
+saving then requires `auth()->user()?->can($permission)`. When `update_permission` is `null`/empty the
+component leaves authorisation to your route middleware.
+
+`back_route`, `edit_route` and `view_route` are optional named routes used by the builder's links. When they
+are `null` the links are skipped gracefully (the back button falls back to `/`).
 
 ### 4.3 Add the public route
 
@@ -146,25 +170,75 @@ use Elearnac\PageBuilder\Livewire\Renderer;
 Route::get('/page/{slug}', Renderer::class)->name('page.show');
 ```
 
-`Renderer` mounts by slug, prunes deleted blocks, runs the **login gate** filter *before* any child component is
-mounted (so gated content never reaches a guest's DOM), and renders inside the layout configured as `front_layout`.
+`Renderer` mounts by slug, prunes deleted blocks, runs the **login gate** filter *before* any child component
+is mounted (so gated content never reaches a guest's DOM), and renders inside the layout configured as
+`front_layout`.
 
 > The package's own `page-builder.preview` route is a *draft* preview: it renders whatever the app has put in
-> `session('page-builder.draft')`, with the login gate applied exactly as on the real page. Use `Renderer` for the
-> public page itself.
+> `session('page-builder.draft')`, with the login gate applied exactly as on the real page. Use `Renderer` for
+> the public page itself.
 
-### 4.4 Give the editor your site chrome
+### 4.4 Layouts and site chrome
 
 ```php
-'front_layout'  => 'general::layouts.layout',
+'front_layout'  => 'layouts.app',                 // null → package fallback layout
+'site_width'    => 1440,
 'site_chrome'   => ['header' => 'body > header', 'footer' => 'body > footer'],
 'preview_partials' => [
-    'header' => 'general::layouts.partials.header',
-    'footer' => 'general::layouts.partials.footer',
+    'header' => 'partials.header',                // null → preview has no injected header
+    'footer' => 'partials.footer',
 ],
 ```
 
-The preview shows your **real** header and footer around the page being edited, so what you see is what visitors get.
+- When `front_layout` is `null` the package renders inside its own minimal `page-builder::layouts.preview`
+  layout (RTL, fonts partial, `@stack('styles')` / `@stack('scripts')`). Set it to your app layout to wrap
+  public pages with your chrome.
+- `preview_partials` are the Blade partials shown around the builder preview. They are nullable; only
+  partials that actually exist are included.
+- `site_chrome` selectors tell the builder where your header/footer live inside the preview.
+
+### 4.5 Builder assets
+
+The editor UI is asset-agnostic. Every path is optional and resolved with `asset()`; `null`/empty skips the
+tag entirely:
+
+```php
+'assets' => [
+    'styles'      => [],                                     // extra CSS files for the editor
+    'scripts'     => [],                                     // extra JS files for the editor
+    'swiper_css'  => 'assets/css/swiper-bundle.min.css',     // used by sliders
+    'swiper_js'   => 'assets/js/swiper-bundle.min.js',
+    'icons_css'   => 'assets/css/fontIcon/all.min.css',      // Font Awesome 5 icon font
+    'hls_js'      => 'assets/js/hls.js',                     // HLS streams in the video player
+    'editor_css'  => 'assets/ckeditor/ckeditor5/ckeditor5.css',
+    'filepond_css'=> 'vendor/livewire-filepond/filepond.css',
+    'filepond_js' => 'vendor/livewire-filepond/filepond.js',
+    'vite'        => ['resources/css/app.css', 'resources/js/app.js'], // @vite() entries (Tailwind only)
+],
+```
+
+`vite` is passed to `@vite()` only when `framework` is `tailwind` and the list is non-empty. The filepond
+script block only renders when `filepond_js` is set. If your JS/CSS entry already loads Swiper, HLS, icons or
+the editor, leave the matching key `null` to avoid duplicate tags.
+
+### 4.6 Rich text, file manager and other optional features
+
+```php
+'editor' => [
+    'component' => null,  // e.g. 'my-custom-editor-component' (rendered with x-dynamic-component)
+    'sanitizer' => null,  // e.g. \Mews\Purifier\Facades\Purifier::class
+],
+'file_model' => null,     // Eloquent model resolved for file ids
+'file_manager' => [
+    'component' => null,  // Livewire alias; null hides the file-manager bootstrap
+    'name' => 'pb-file',
+    'file_types' => ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'],
+],
+```
+
+When `editor.sanitizer` is not configured rich-text fallback uses `strip_tags`. When `file_model` is not
+configured the package still resolves file ids through your app's `getFile()` / `filePayload()` helpers if
+they exist, and otherwise returns an empty payload instead of crashing.
 
 ---
 
@@ -174,7 +248,7 @@ The preview shows your **real** header and footer around the page being edited, 
    ```php
    Page::create(['title' => 'Home', 'slug' => 'home', 'builder_document' => [], 'settings' => []]);
    ```
-2. Open `/panel/page/builder/home`.
+2. Open `/panel/page/builder/home` (or whatever route you chose).
 3. In the **elements** tab, drag a **container** onto the canvas (or click it — both work).
 4. Inside it, drop a **grid row**, then a **column**, then a **heading**.
 5. Click any element on the canvas → its settings appear in the **settings** tab.
@@ -299,6 +373,10 @@ translate the values (keep the keys) and set `APP_LOCALE=<locale>`. Element **ty
 - **Images** resolve through your file model (`file_model` + `file_manager` config) — paste a file id or pick one
   in the file manager; the package never hardcodes a disk.
 
+When `catalog.item_model` / `category_model` are `null` the model pickers simply show no options; manual
+items and image sources still work. The same applies to `menu.category_model`, `conditions.enrollment_model`
+and `rating.score_model`: an unconfigured integration degrades to its safe no-op state.
+
 ---
 
 ## 10. Forms and submissions
@@ -313,9 +391,13 @@ translate the values (keep the keys) and set `APP_LOCALE=<locale>`. Element **ty
 - **Wildcard `accept`** (`image/*`, `video/*`, `audio/*`) is expanded to concrete MIME types, and the stored MIME
   comes from the file's *content*, not from the client's claim.
 - **Submissions** are scoped per page + block + form, listed at `/page-builder/submissions`, and exportable as
-  **CSV** (UTF-8 BOM) or **Excel** (`.xlsx`).
+  **CSV** (UTF-8 BOM) or **Excel** (`.xlsx`, requires `ext-zip`).
 
-Right-click a form in the builder → *«پیامهای این فرم»* for that form's own inbox.
+Right-click a form in the builder → *«پیام‌های این فرم»* for that form's own inbox.
+
+The submissions screen uses `submissions.permission` (Spatie permission name or `null`) and
+`submissions.middleware` (default `['web', 'auth']`). Set `submissions.component` if you want your own host
+Livewire component instead of the package default.
 
 ---
 
@@ -362,27 +444,37 @@ The builder itself follows the site's `.dark` class. For the **content** you bui
 
 ## 14. Configuration reference
 
-Top-level keys of `page-builder.php`:
+Top-level keys of `config/page-builder.php` (package defaults shown):
 
 | Key | Default | What it controls |
 |---|---|---|
 | `framework` | `tailwind` (`env(PAGE_BUILDER_FRAMEWORK)`) | Which `framework_classes` set is used. |
-| `front_layout` | `general::layouts.layout` | Layout the public renderer wraps pages in. |
+| `fonts.default` / `fonts.display` | `system` / `system` | Default font key and the font used for headings/display. |
+| `front_layout` | `null` | Layout for public pages; `null` uses the package fallback layout. |
 | `site_width` | `1200` | Page width mode `site` follows this; `custom` uses the per-device setting. |
-| `site_chrome` / `preview_partials` | header/footer selectors + partials | Real site chrome shown around the preview. |
+| `site_chrome` / `preview_partials` | header/footer selectors + nullable partials | Real site chrome shown around the preview. |
 | `model` / `document_column` / `settings_column` | `BuilderPage` / `document` / `settings` | Where pages are stored. |
-| `edit_route` / `view_route` | `null` | Optional named routes the builder links to. |
-| `file_model` / `file_manager` | your file model | How image/video/file fields resolve ids to URLs. |
-| `uploads` | `page-builder/{videos,images,subtitles}` | Disk, extensions, MIMEs and size limits for the built-in uploaders. |
-| `conditions` / `enrollment_model` | — | Entitlement checks used by gated content. |
-| `catalog` | category/item model config | The model + category used by cards, sliders and galleries. |
-| `menu` | category tree keys | How a menu reads your category tree (source = categories). |
-| `rating` | score model + targets | Which models the star-rating element integrates with. |
-| `components` | 25 `require`d component files (+1 shared helper) | **The registry** — see next section. |
+| `back_route` / `edit_route` / `view_route` | `null` | Optional named routes the builder links to. |
+| `update_permission` | `null` | Permission required on save; `null` leaves it to route middleware. |
+| `file_model` / `file_manager` | `null` / `component => null` | How image/video/file fields resolve ids to URLs. |
+| `uploads` | `page-builder/{videos,images,subtitles,audio,stories}` | Disk, extensions, MIMEs and size limits for the built-in uploaders. |
+| `conditions` | `enrollment_model => null` + user/course keys | Entitlement checks used by gated content. |
+| `catalog` | `category_model/item_model => null` + labels | The model + category used by cards, sliders and galleries. |
+| `menu` | category tree keys, `category_model => null` | How a menu reads your category tree (source = categories). |
+| `rating` | `score_model => null` + targets | Which models the star-rating element integrates with. |
+| `components` | component registry files | **The registry** — see next section. |
 | `icons` / `fonts` | icon library + font picker entries | Options offered in the icon and font fields. |
 | `data_sources` | model definitions | Which models a dynamic element may read. |
-| `editor` / `submissions` / `forms` / `templates` | behaviour switches | Editor extras, submissions route/middleware, form defaults, saved templates. |
-| `code_element` | Tailwind CDN URL | Runtime shipped by the *custom code* element. |
+| `dynamic_slider_sources` | `[]` | Allowlisted sources for the advanced dynamic slider. |
+| `editor` (`component`, `sanitizer`, `toolbar`) | `null` / `null` / default toolbar | Rich-text editor integration and HTML sanitiser. |
+| `submissions` (`component`, `permission`, `middleware`) | package component / `null` / `['web','auth']` | Submissions screen host, permission and middleware. |
+| `assets` | all `null` / `[]` | Swiper, HLS, icon font, editor CSS, FilePond and Vite entries for the editor. |
+| `forms` | disk `public`, directory `form-uploads` | Where form uploads are stored. |
+| `templates` | `[]` | Pre-saved page templates offered in the page tab. |
+| `code_element` | Tailwind CDN URL + config | Runtime shipped by the *custom code* element. |
+
+Every key is merged over the package defaults with `array_replace_recursive`, so you only need to publish or
+declare the keys you change.
 
 ---
 
@@ -517,7 +609,7 @@ every read so pages saved before the field existed still render.
 
 ## 16. Testing
 
-The package is tested through the host app's suite (it's a library, not a skeleton). In this project:
+The package is a library, so it is tested through the host app's PHPUnit suite:
 
 ```bash
 vendor/bin/phpunit
@@ -553,11 +645,15 @@ builder component itself (remember to `actingAs()` — otherwise `authorizeUpdat
 | A colour reverts after saving | Two fields share a key, or the value fails sanitisation (non-hex for `color`, non-numeric for `number`). Half-typed values are deliberately left alone. |
 | Old pages crash after you add a field | You read `$settings['x']` without `??` — always default. |
 | Nested drop inserts twice | You registered both an Alpine `@…window` listener and an `#[On(...)]` handler for the same event. Keep one. |
-| Preview looks unstyled | `front_layout` / `preview_partials` point at a layout that doesn't exist in your app. |
+| Preview looks unstyled | `front_layout` / `preview_partials` point at a layout/partial that doesn't exist, or `assets.vite`/`assets.styles` is not configured. |
+| Builder assets missing | Fill `assets` (`swiper_js`, `icons_css`, `hls_js`, `editor_css`, `filepond_*`, `vite`) with your public-relative paths. |
+| Toast does nothing | Install `masmerise/livewire-toaster` or listen for the flashed `page-builder.notice` session key. |
+| Jalali dates show Gregorian | Install `hekmatinasser/verta`. |
+| Excel export fails | enable `ext-zip`; CSV export works without it. |
 | Guests see gated content | You rendered through your own Blade instead of `Renderer` — the gate filter runs in `Renderer::render()`. |
 
 ---
 
 ## License
 
-MIT © elearnac
+MIT © Elearnac

@@ -22,7 +22,7 @@
                 </span>
                 <div class="min-w-0 flex-1">
                     <p class="truncate text-[11px] font-extrabold text-slate-700 dark:text-slate-100" title="{{ $revision->label }}">{{ $revision->label }}</p>
-                    <p class="text-[9px] text-slate-400">{{ verta($revision->created_at)->format('Y/m/d H:i') }} — {{ $revision->block_count }} المان</p>
+                    <p class="text-[9px] text-slate-400">{{ \Elearnac\PageBuilder\Support\JalaliDate::format($revision->created_at, 'Y/m/d H:i') }} — {{ $revision->block_count }} المان</p>
                 </div>
                 @if ((string) $revision->user_id === (string) auth()->id())
                     <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[8px] font-bold text-slate-500 dark:bg-slate-700 dark:text-slate-300">شما</span>

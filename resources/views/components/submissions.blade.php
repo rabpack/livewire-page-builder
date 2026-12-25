@@ -54,7 +54,7 @@
                          class="rounded-xl border border-slate-200 bg-white p-4 text-xs dark:border-slate-700 dark:bg-slate-900">
                         <div class="flex flex-wrap items-center justify-between gap-2 text-slate-500">
                             <strong class="text-slate-700 dark:text-slate-200">#{{ $submission->id }}</strong>
-                            <span>{{ verta($submission->created_at)->format('Y/m/d H:i') }}</span>
+                            <span>{{ \Elearnac\PageBuilder\Support\JalaliDate::format($submission->created_at, 'Y/m/d H:i') }}</span>
                         </div>
                         <dl class="mt-3 grid gap-2 sm:grid-cols-2">
                             @foreach ((array) $submission->payload as $key => $value)

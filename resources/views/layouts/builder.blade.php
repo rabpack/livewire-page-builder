@@ -5,12 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Page Builder</title>
-    <link rel="stylesheet" href="{{ asset('assets/css/swiper-bundle.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/fontIcon/all.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/ckeditor/ckeditor5/ckeditor5.css') }}">
+    @php
+        $pbAssets = (array) config('page-builder.assets', []);
+        $pbAsset = static fn (string $key): ?string => ! empty($pbAssets[$key]) ? asset($pbAssets[$key]) : null;
+    @endphp
+    @foreach ((array) ($pbAssets['styles'] ?? []) as $pbStyle)
+        <link rel="stylesheet" href="{{ \Illuminate\Support\Str::startsWith((string) $pbStyle, ['http://', 'https://', '//', '/']) ? $pbStyle : asset($pbStyle) }}">
+    @endforeach
+    @if ($pbSwiperCss = $pbAsset('swiper_css'))
+        <link rel="stylesheet" href="{{ $pbSwiperCss }}">
+    @endif
+    @if ($pbIconsCss = $pbAsset('icons_css'))
+        <link rel="stylesheet" href="{{ $pbIconsCss }}">
+    @endif
+    @if ($pbEditorCss = $pbAsset('editor_css'))
+        <link rel="stylesheet" href="{{ $pbEditorCss }}">
+    @endif
     @include('page-builder::partials.fonts')
-    @if (config('page-builder.framework') === 'tailwind')
-        @vite(['resources/css/app.css','resources/js/app.js'])
+    @if (config('page-builder.framework') === 'tailwind' && ! empty($pbAssets['vite']))
+        @vite((array) $pbAssets['vite'])
     @endif
     @livewireStyles
     @include('page-builder::partials.style')
@@ -136,9 +149,18 @@
             @livewire($fileManagerComponent, $fileManagerSettings)
         </div>
     @endif
-    <x-toaster-hub/>
-    <script src="{{ asset('assets/js/hls.js') }}"></script>
-    <script src="{{ asset('assets/js/swiper-bundle.min.js') }}"></script>
+    @if (class_exists(\Masmerise\Toaster\ToasterHub::class))
+        <x-toaster-hub/>
+    @endif
+    @foreach ((array) ($pbAssets['scripts'] ?? []) as $pbScript)
+        <script src="{{ \Illuminate\Support\Str::startsWith((string) $pbScript, ['http://', 'https://', '//', '/']) ? $pbScript : asset($pbScript) }}"></script>
+    @endforeach
+    @if ($pbHlsJs = $pbAsset('hls_js'))
+        <script src="{{ $pbHlsJs }}"></script>
+    @endif
+    @if ($pbSwiperJs = $pbAsset('swiper_js'))
+        <script src="{{ $pbSwiperJs }}"></script>
+    @endif
     @include('page-builder::components.partials.product-slider-runtime')
     @include('page-builder::components.partials.interactions-runtime')
     <script data-page-builder-echo-stub>
@@ -157,12 +179,16 @@
     </script>
     @livewireScripts
     @include('page-builder::layouts.partials.self-heal')
-    @php
-        $filepondScript = public_path('vendor/livewire-filepond/filepond.js');
-        $filepondVersion = is_file($filepondScript) ? filemtime($filepondScript) : 1;
-    @endphp
-    <link rel="stylesheet" href="{{ asset('vendor/livewire-filepond/filepond.css') }}?v={{ $filepondVersion }}">
-    <script type="module" src="{{ asset('vendor/livewire-filepond/filepond.js') }}?v={{ $filepondVersion }}" data-navigate-once defer data-navigate-track></script>
+    @if (! empty($pbAssets['filepond_js']))
+        @php
+            $filepondScript = public_path((string) $pbAssets['filepond_js']);
+            $filepondVersion = is_file($filepondScript) ? filemtime($filepondScript) : 1;
+        @endphp
+        @if (! empty($pbAssets['filepond_css']))
+            <link rel="stylesheet" href="{{ asset($pbAssets['filepond_css']) }}?v={{ $filepondVersion }}">
+        @endif
+        <script type="module" src="{{ asset($pbAssets['filepond_js']) }}?v={{ $filepondVersion }}" data-navigate-once defer data-navigate-track></script>
+    @endif
     <script data-page-builder-shortcuts>
         (() => {
             if (window.__pageBuilderShortcuts) return;

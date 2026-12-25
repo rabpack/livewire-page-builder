@@ -29,8 +29,8 @@ final class DesignTokens
                 'danger' => ['label' => 'هشدار', 'value' => '#e11d48'],
             ],
             'font' => [
-                'body' => ['label' => 'فونت متن', 'value' => 'site'],
-                'display' => ['label' => 'فونت عنوان', 'value' => 'yekan'],
+                'body' => ['label' => 'فونت متن', 'value' => (string) config('page-builder.fonts.default', 'system')],
+                'display' => ['label' => 'فونت عنوان', 'value' => (string) config('page-builder.fonts.display', config('page-builder.fonts.default', 'system'))],
             ],
             'size' => [
                 'sm' => ['label' => 'کوچک', 'value' => '12px'],

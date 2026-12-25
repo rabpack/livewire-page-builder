@@ -1,4 +1,4 @@
-@extends(config('page-builder.front_layout', 'general::layouts.layout'))
+@extends(config('page-builder.front_layout') ?: 'page-builder::layouts.preview')
 
 @section('content')
     @include('page-builder::partials.fonts')

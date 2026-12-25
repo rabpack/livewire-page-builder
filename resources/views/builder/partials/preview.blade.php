@@ -20,9 +20,10 @@
          data-page-builder-preview
          style="{{ app(\Elearnac\PageBuilder\Services\StyleCompiler::class)->pageVariables($pageSettings, $device) }};">
 
-        @if ($resolvedPage['site_header'] ?? true)
+        @php($headerPartial = config('page-builder.preview_partials.header'))
+        @if (($resolvedPage['site_header'] ?? true) && $headerPartial && \Illuminate\Support\Facades\View::exists($headerPartial))
             <div wire:ignore>
-                @include(config('page-builder.preview_partials.header', 'general::layouts.partials.header'))
+                @include($headerPartial)
             </div>
         @endif
 
@@ -59,9 +60,10 @@
             @endif
         </div>
 
-        @if ($resolvedPage['site_footer'] ?? true)
+        @php($footerPartial = config('page-builder.preview_partials.footer'))
+        @if (($resolvedPage['site_footer'] ?? true) && $footerPartial && \Illuminate\Support\Facades\View::exists($footerPartial))
             <div wire:ignore>
-                @include(config('page-builder.preview_partials.footer', 'general::layouts.partials.footer'))
+                @include($footerPartial)
             </div>
         @endif
     </div>
