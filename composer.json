@@ -12,6 +12,7 @@
     ],
     "type": "library",
     "license": "MIT",
+    "homepage": "https://github.com/rabpack/livewire-page-builder",
     "authors": [
         {
             "name": "Elearnac",
@@ -20,7 +21,8 @@
     ],
     "support": {
         "issues": "https://github.com/rabpack/livewire-page-builder/issues",
-        "source": "https://github.com/rabpack/livewire-page-builder"
+        "source": "https://github.com/rabpack/livewire-page-builder",
+        "docs": "https://github.com/rabpack/livewire-page-builder#readme"
     },
     "require": {
         "php": "^8.1",
