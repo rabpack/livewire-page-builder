@@ -18,6 +18,28 @@ class PageBuilderServiceProvider extends ServiceProvider
         $this->app->singleton(\Elearnac\PageBuilder\Services\StyleCompiler::class);
         $this->app->singleton(\Elearnac\PageBuilder\Services\DynamicData::class);
         $this->app->singleton(\Elearnac\PageBuilder\Services\AccessGate::class);
+
+        foreach ([
+            \Elearnac\PageBuilder\Services\Builder\BuilderHistory::class,
+            \Elearnac\PageBuilder\Services\Builder\PagePersistence::class,
+            \Elearnac\PageBuilder\Services\Builder\PageSettingsManager::class,
+            \Elearnac\PageBuilder\Services\Builder\RevisionManager::class,
+            \Elearnac\PageBuilder\Services\Builder\BlockFactory::class,
+            \Elearnac\PageBuilder\Services\Builder\BlockOperations::class,
+            \Elearnac\PageBuilder\Services\Builder\BlockTransfer::class,
+            \Elearnac\PageBuilder\Services\Builder\CanvasManager::class,
+            \Elearnac\PageBuilder\Services\Builder\DeviceManager::class,
+            \Elearnac\PageBuilder\Services\Builder\DocumentGrid::class,
+            \Elearnac\PageBuilder\Services\Builder\FormFieldManager::class,
+            \Elearnac\PageBuilder\Services\Builder\MediaManager::class,
+            \Elearnac\PageBuilder\Services\Builder\MenuManager::class,
+            \Elearnac\PageBuilder\Services\Builder\SelectionPresenter::class,
+            \Elearnac\PageBuilder\Services\Builder\SliderAppearanceManager::class,
+            \Elearnac\PageBuilder\Services\Builder\SliderPaths::class,
+            \Elearnac\PageBuilder\Services\Builder\StyleManager::class,
+        ] as $builderService) {
+            $this->app->singleton($builderService);
+        }
     }
 
     public function boot(): void

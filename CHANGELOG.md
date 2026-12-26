@@ -5,6 +5,16 @@ All notable changes to `rabpack/livewire-page-builder` are documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-12-26
+
+### Changed
+
+- Refactored the `Builder` Livewire component from a monolithic class into a thin bridge.
+  All document, persistence, history, revision, media, menu, form, slider and style logic now lives
+  in dedicated single-responsibility services under `src/Services/Builder/`, bound in the package
+  service provider, with domain-specific Livewire action traits under `src/Livewire/Concerns/`.
+- No public Livewire API, event, validation rule or stored document format changed.
+
 ## [1.0.0] - 2026-12-25
 
 First public release as `rabpack/livewire-page-builder` (previously developed in-tree as `Elearnac\PageBuilder`).
